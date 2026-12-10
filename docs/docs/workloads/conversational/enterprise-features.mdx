@@ -2,7 +2,7 @@
 title: Architecture Guidance
 sidebar_label: Architecture Guidance
 sidebar_position: 3
-last_verified: 2026-07-22
+last_verified: 2026-12-10
 ---
 
 # Architecture Guidance for Conversational Agents
@@ -44,7 +44,7 @@ When a user returns after a timeout or disconnection, the agent must resume the 
 Memory must be scoped so one user's recall never leaks to another:
 
 - Derive the memory namespace from a verified identity claim (e.g., `sub` from an ID token), not from a client-supplied parameter that could be spoofed. See [Specify long-term memory with namespaces](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/specify-long-term-memory-organization.html).
-- In multi-tenant deployments, include the tenant ID in the namespace key (`{tenant_id}/{user_id}`) to provide hard isolation between organizations. The [AWS SaaS tenant isolation strategies](https://docs.aws.amazon.com/prescriptive-guidance/latest/saas-multitenant-api-access-authorization/isolation-methods.html) whitepaper covers this pattern at the infrastructure level.
+- In multi-tenant deployments, include the tenant ID in the namespace key (`{tenant_id}/{user_id}`) to provide hard isolation between organizations. The [Tenant Isolation guidance in the AWS Well-Architected SaaS Lens](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/tenant-isolation.html) covers tenant isolation strategies at the architecture level.
 - Reject memory operations that lack a valid namespace key rather than falling back to a shared or global namespace.
 
 ### Retention and deletion boundaries
