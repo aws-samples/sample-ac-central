@@ -2,7 +2,7 @@
 title: Conversational Agents
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-07-22
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
@@ -160,16 +160,18 @@ The [Conversational Agent Catalog](https://github.com/awslabs/agentcore-samples/
 Scaffold a conversational project from your terminal:
 
 :::info Verified CLI version
-The commands below were checked with AgentCore CLI `0.26.0`. Run `agentcore create --help` and `agentcore add memory --help` when using a different CLI version.
+The commands below target AgentCore CLI `@aws/agentcore@1.6.0`, which generated the [v1 command reference](https://github.com/aws/agentcore-cli/blob/HEAD/command.md). Run `agentcore create --help`, `agentcore add harness --help`, and `agentcore dev --help` when using a different CLI version.
 :::
 
 ```bash
-# Create a harness with memory for multi-turn conversations
-agentcore create --name mychatagent --model-provider bedrock
-agentcore add memory --name chatmemory --strategies SEMANTIC,SUMMARIZATION
+# Create an empty project, then add a harness with managed memory
+agentcore create --name mychatagent --template empty
+cd mychatagent
+agentcore add harness --name mychatagent \
+  --memory '{"mode":"managed","strategies":["SEMANTIC","SUMMARIZATION"]}'
 
-# Test locally (deploys and opens browser test page)
-agentcore dev
+# Deploy and open the browser-based Agent Inspector
+agentcore dev --mode browser
 ```
 
 Or choose a sample that matches your use case:

@@ -2,7 +2,7 @@
 title: "Quick Start: Workflow Agent on Harness"
 sidebar_label: Harness Quick Start
 sidebar_position: 3
-last_verified: 2026-07-22
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
@@ -75,10 +75,12 @@ Execution limits — a core workflow concern — become config fields instead of
 | Concern | Runtime (code) | Harness (config) |
 |---|---|---|
 | Agent loop | You write it in `main.py` | Managed agent loop |
-| Iteration/time caps | You implement them | `maxIterations`, `timeoutSeconds` in `harness.json` |
+| Iteration/time caps | You implement them | Top-level `maxIterations` and `timeoutSeconds` in `app/<harness-name>/harness.yaml` |
 | Tools | Local Python functions | Declared config: gateway, MCP, browser, code interpreter |
 
 </div>
+
+In v1, `maxIterations` and `timeoutSeconds` are top-level fields in `app/<harness-name>/harness.yaml`, using the `CreateHarness` API field names. See [Control cost with limits](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html#harness-limits) and the [v1 project configuration changes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-cli-migration-breaking-changes.html#breaking-changes_project-format).
 
 Choose the harness when the reasoning step is declarative and actions run downstream. Choose Runtime when Enrich/Act require custom local tool code in the same loop. See the [AWS harness vs. Runtime comparison](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-vs-runtime.html) for the full grid.
 
@@ -89,7 +91,7 @@ Choose the harness when the reasoning step is declarative and actions run downst
 The [Harness Getting Started](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-get-started.html) tutorial covers project creation, configuration, deployment, and invocation. The sections below cover what matters specifically for **workflow workloads**:
 
 - **Decision criteria** — when a config-only reasoning step is enough vs. when you need the full Runtime with local tools.
-- **Execution-limit mapping** — how `maxIterations` and `timeoutSeconds` replace the runaway-loop and timeout guards you would otherwise code by hand.
+- **Execution-limit mapping** — how top-level `maxIterations` and `timeoutSeconds` in `app/<harness-name>/harness.yaml` replace the runaway-loop and timeout guards you would otherwise code by hand.
 - **Event-pipeline positioning** — a harness sits at the Reason step; it does not own Trigger or Act. Downstream systems (Step Functions, Lambda) execute the verdict.
 - **Production boundary** — Harness creates a working prototype. Real event-driven pipelines need dead-letter handling, schema validation, and policy enforcement before acting on verdicts. See the [Production Readiness checklist](/docs/operate/production-readiness).
 

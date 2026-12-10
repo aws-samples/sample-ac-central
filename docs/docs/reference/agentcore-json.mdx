@@ -2,15 +2,15 @@
 title: agentcore.json Schema Reference
 sidebar_label: agentcore.json
 sidebar_position: 1
-last_verified: 2026-07-08
+last_verified: 2026-12-10
 ---
 
 :::info Versions
-Examples built with **AgentCore CLI** `@aws/agentcore@0.26.0`. Commands or flags may differ in other versions. Run `agentcore --version` to check yours.
+Examples pin **AgentCore CLI** `@aws/agentcore@1.6.0`. Commands or flags may differ in other versions. Run `agentcore --version` to check yours.
 :::
 
 :::warning Snapshot documentation
-This page is a **manually maintained snapshot** written against `@aws/agentcore@0.26.0`. The `agentcore.json` schema evolves between CLI releases: fields may be added, renamed, or removed in later versions. For the authoritative, up-to-date schema, see the [AgentCore CLI repository](https://github.com/aws/agentcore-cli) and its schema documentation. For official service documentation, see the [Amazon Bedrock AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/).
+This page is a **manually maintained snapshot**. The schema details below have not been fully revalidated against `@aws/agentcore@1.6.0`; only the version pins and command examples were updated. The `agentcore.json` schema evolves between CLI releases: fields may be added, renamed, or removed in later versions. For the authoritative, up-to-date schema, see the [AgentCore CLI repository](https://github.com/aws/agentcore-cli) and its schema documentation. For official service documentation, see the [Amazon Bedrock AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/).
 :::
 
 # agentcore.json Schema Reference
@@ -18,7 +18,7 @@ This page is a **manually maintained snapshot** written against `@aws/agentcore@
 `agentcore/agentcore.json` is the declarative source of truth for all AgentCore resources in your project. When you run `agentcore add`, `agentcore remove`, or `agentcore deploy`, this file determines what to create, update, or remove.
 
 :::info Authoritative source for your installed version
-After running `agentcore create`, your project has its own copy at `agentcore/.llm-context/agentcore.ts` with the exact types and validation rules for your installed CLI version. When in doubt, that file (and `agentcore validate`) is the ground truth for your current CLI.
+After running `agentcore create`, your project has its own copy at `agentcore/.llm-context/agentcore.ts` with the exact types and validation rules for your installed CLI version. When in doubt, that file is the ground truth for your current CLI. Run `agentcore build` to validate the project before deployment.
 :::
 
 ---
@@ -41,7 +41,7 @@ your-project/
 ```json
 {
   "name": "MyProject",
-  "version": 1,
+  "version": 2,
   "managedBy": "CDK",
   "tags": {},
   "runtimes": [],
@@ -57,7 +57,7 @@ your-project/
 }
 ```
 
-The root object always has `name`, `version`, and `managedBy`. Every resource type is a flat top-level array - there is no nesting between resources. Agents discover memories, credentials, and gateways at runtime via environment variables or SDK calls, not via references inside `agentcore.json` (with the exception of `policyEngineConfiguration` on gateways, and `agent`/`runtimes` references on evaluators and A/B tests).
+The root object always has `name`, `version`, and `managedBy`. The v1 project format uses `"version": 2`. If you have a v0 project, run `agentcore migrate` from the project directory to convert it instead of editing the version number. See the [CLI migration guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-cli-migration-breaking-changes.html). Every resource type is a flat top-level array - there is no nesting between resources. Agents discover memories, credentials, and gateways at runtime via environment variables or SDK calls, not via references inside `agentcore.json` (with the exception of `policyEngineConfiguration` on gateways, and `agent`/`runtimes` references on evaluators and A/B tests).
 
 :::caution Common mistake
 The array of agent runtimes is called **`runtimes`**, not `agents`. This is the single most common typo when hand-editing this file.
@@ -434,7 +434,7 @@ Always deploy in `LOG_ONLY` first, inspect CloudWatch logs to confirm correct be
 
 ## Other Top-Level Arrays
 
-These sections exist in the schema but are less commonly hand-edited; use `agentcore add`/`agentcore status --type <type>` to manage them:
+These sections exist in the schema but are less commonly hand-edited; use the matching `agentcore add` command to manage them:
 
 <div className="fancy-table">
 
@@ -453,19 +453,13 @@ These sections exist in the schema but are less commonly hand-edited; use `agent
 
 ## Validation
 
-After editing `agentcore.json`, always validate:
+After editing `agentcore.json`, validate the project specification and build the deployable artifacts:
 
 ```bash
-agentcore validate
+agentcore build
 ```
 
-This checks:
-- JSON syntax validity
-- Schema conformance (required fields, valid enum values, regex patterns)
-- Cross-references (memory names, policy engine names referenced by gateways)
-- That each runtime's `codeLocation` exists and contains the `entrypoint` file
-
-Prints `Valid` on success.
+`agentcore build` runs without deploying. Fix any errors it reports before running `agentcore deploy`.
 
 ---
 

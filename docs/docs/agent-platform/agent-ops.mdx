@@ -130,14 +130,16 @@ Two modes are available ([A/B testing overview](https://docs.aws.amazon.com/bedr
 - **Config-bundle mode** — compares prompt, tool, or model configuration variants running on the same runtime. Use this when you want to test whether a prompt rewrite or model upgrade improves quality without changing infrastructure. See [config-bundle A/B testing](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ab-testing-config-bundle.html).
 - **Target-based mode** — routes traffic to two different runtime endpoints. Use this for comparing fundamentally different agent architectures or framework versions. See [target-based A/B testing](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ab-testing-target-based.html).
 
-Both modes support percentage-weighted traffic splits via `--control-weight` / `--treatment-weight` (0–100, default 50/50). Routing is sticky by `runtimeSessionId`, so a given session always reaches the same variant. Online evaluations score both variants throughout the test, and statistical significance is reported automatically.
+Both modes accept `--treatment-weight` (1–99) in the [v1 CLI command reference](https://github.com/aws/agentcore-cli/blob/HEAD/command.md); the control receives the remainder, so a treatment weight of 10 sends 10% of traffic to the treatment and 90% to the control. The default split is 50/50. Routing is sticky by `runtimeSessionId`, so a given session always reaches the same variant. Online evaluations score both variants throughout the test, and statistical significance is reported automatically.
 
 ```bash
-# Start an A/B test with a 90/10 traffic split
-agentcore run ab-test \
-  --control-endpoint arn:aws:bedrock-agentcore:...:endpoint/prod \
-  --treatment-endpoint arn:aws:bedrock-agentcore:...:endpoint/candidate \
-  --control-weight 90 \
+# Start a target-based A/B test with a 90/10 traffic split.
+# The prod and candidate Gateway targets must already exist.
+agentcore eval ab-test target-based run \
+  --name prod-vs-candidate \
+  --gateway YOUR_GATEWAY_ID \
+  --control '{"gateway-target":"prod","online-eval":"YOUR_ONLINE_EVAL_ID"}' \
+  --treatment '{"gateway-target":"candidate","online-eval":"YOUR_ONLINE_EVAL_ID"}' \
   --treatment-weight 10
 ```
 
