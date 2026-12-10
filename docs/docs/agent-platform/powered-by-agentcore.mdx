@@ -2,7 +2,7 @@
 title: Platform Powered by Bedrock AgentCore
 sidebar_label: Powered by AgentCore
 sidebar_position: 3
-last_verified: 2026-07-24
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
@@ -34,7 +34,7 @@ Labels used throughout this page:
 | Platform Layer | AgentCore / AWS Service | What It Provides | Label |
 |---|---|---|---|
 | **AI Gateway** | AgentCore Gateway | Unified entry point, MCP tool federation, JWT auth, per-tenant throttling, routing | AgentCore-native |
-| **Registry & Discovery** | AWS Agent Registry + Bedrock Model Catalog | Agent catalog, versioning, capability discovery, model selection | Preview |
+| **Registry & Discovery** | AWS Agent Registry + Bedrock Model Catalog | Agent catalog, versioning, capability discovery, model selection ([Registry docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html)) | AgentCore-native (Registry); Adjacent AWS (Model Catalog) |
 | **Agent Runtime** | AgentCore Runtime | Sandboxed containers, micro-VM isolation, long-running tasks, auto-scaling ([how it works](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html)) | AgentCore-native |
 | **Agent Runtime (extended compute)** | AgentCore Runtime Instances | AWS-managed EC2 in your account for long-running, GPU-backed, or persistent-disk workloads that exceed micro-VM session limits | AgentCore-native |
 | **Memory & Context** | AgentCore Memory + OpenSearch + S3 Vectors + Knowledge Bases | Short/long-term memory, vector search, RAG, session context | AgentCore-native + Adjacent AWS |
@@ -55,7 +55,7 @@ Labels used throughout this page:
 | **Security - Guardrails** | Bedrock Guardrails | Input/output filtering, PII redaction, topic denial, grounded-response enforcement (probabilistic scoring) | Adjacent AWS |
 | **Security - Policy** | AgentCore Policy + Cedar | Fine-grained access control, declarative authorization policies ([gateway docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html)) | AgentCore-native |
 | **Security - Access** | IAM + AWS Organizations SCPs | Role-based access, service control policies, permission boundaries | Adjacent AWS |
-| **Governance - Registry** | AWS Agent Registry | Lifecycle management, approval workflows, version history | Preview |
+| **Governance - Registry** | AWS Agent Registry | Lifecycle management, approval workflows, version history ([Registry docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html)) | AgentCore-native |
 | **Governance - Audit** | CloudWatch + CloudTrail | Immutable audit logs, API activity recording, compliance evidence | Adjacent AWS |
 | **Governance - Compliance** | AWS Organizations + SCPs | Organizational guardrails, preventive controls, detective controls | Adjacent AWS |
 

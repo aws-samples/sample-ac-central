@@ -2,13 +2,13 @@
 title: Governance & Security
 sidebar_label: Governance & Security
 sidebar_position: 4
-last_verified: 2026-07-22
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
 
 :::info Architecture Patterns
-These are target-state architecture patterns for agent governance and security at enterprise scale, not required prerequisites for a first prototype. Core identity, guardrails, and AgentCore Policy are generally available today; AWS Agent Registry is in public preview.
+These are target-state architecture patterns for agent governance and security at enterprise scale, not required prerequisites for a first prototype. Core identity, guardrails, and AgentCore Policy are generally available today; AWS Agent Registry is also generally available, except entitlement-based discovery, which is in public preview ([Registry overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html)).
 :::
 
 # Governance & Security
@@ -76,8 +76,8 @@ The governance plane is where policies are authored, agents are registered, iden
 
   <div className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--workflow" aria-hidden="true" /><h3>AWS Agent Registry</h3></div>
-    <p>Public-preview catalog for agents, tools, MCP servers, agent skills, and custom resources. Stores structured metadata (owner, protocol, capabilities, invocation details) and supports an approval workflow before a record is discoverable. See the <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html">policy authorization flow</a> for how Registry interacts with Cedar at runtime.</p>
-    <span className="service-tag tag--gateway">Public Preview</span>
+    <p>Generally available catalog for agents, tools, MCP servers, agent skills, and custom resources. Stores structured metadata (owner, protocol, capabilities, invocation details) and supports an approval workflow before a record is discoverable. See the <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html">policy authorization flow</a> for how Registry interacts with Cedar at runtime.</p>
+    <span className="service-tag tag--gateway">Generally Available</span>
   </div>
 
   <div className="tile-card">
@@ -95,7 +95,7 @@ The governance plane is where policies are authored, agents are registered, iden
 
 ### AWS Agent Registry - Discovery and Approval Lifecycle
 
-AWS Agent Registry (public preview) is the catalog that answers "what agents, tools, and MCP servers already exist, and are they approved for use." Every record moves through the same status lifecycle, whether it was registered manually or pulled automatically from an MCP/A2A endpoint.
+AWS Agent Registry ([generally available](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/doc-history.html)) is the catalog that answers "what agents, tools, and MCP servers already exist, and are they approved for use." Every record moves through the same status lifecycle, whether it was registered manually or pulled automatically from an MCP/A2A endpoint.
 
 <div className="fancy-table">
 
