@@ -2,7 +2,7 @@
 title: Your First Agent (Managed Harness)
 sidebar_label: First Agent
 sidebar_position: 3
-last_verified: 2026-07-16
+last_verified: 2026-12-10
 ---
 
 # Your First Agent (Managed Harness)
@@ -20,11 +20,13 @@ Deploy an agent using the AgentCore managed harness. The harness gives you a run
 The fastest path today is the AgentCore CLI:
 
 ```bash
-agentcore create --name myfirstagent --model-provider bedrock
-agentcore dev
+agentcore create --name myfirstagent
+cd myfirstagent
+agentcore add harness
+agentcore dev --mode browser
 ```
 
-This scaffolds a harness project and opens the browser test page where you can chat with your agent immediately.
+This creates an empty project, adds a managed harness, and opens the browser test page where you can chat with your agent immediately.
 
 For the full procedural walkthrough using the CLI or boto3:
 

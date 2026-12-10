@@ -2,7 +2,7 @@
 title: Hosted IDE Agents
 sidebar_label: Hosted IDE Agents
 sidebar_position: 9
-last_verified: 2026-07-08
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
@@ -22,7 +22,7 @@ On AgentCore Runtime:
 - **Isolated microVM per session** — no shared state, no port collisions
 - **Persistent workspace** — session storage at `/mnt/workspace` survives disconnects and resume
 - **Managed credentials** — Token Vault or IAM roles, nothing on local disk
-- **Connect from anywhere** — reconnect via `agentcore exec` from any terminal
+- **Connect from anywhere** — reconnect via `agentcore runtime shell` from any terminal
 
 ---
 
@@ -52,7 +52,7 @@ The runtime provides a containerized microVM with persistent storage, networking
 <div className="arch-flow">
   <span className="arch-flow-step">Your Terminal</span>
   <span className="arch-flow-arrow">→</span>
-  <span className="arch-flow-step">agentcore exec (WebSocket)</span>
+  <span className="arch-flow-step">agentcore runtime shell / exec</span>
   <span className="arch-flow-arrow">→</span>
   <span className="arch-flow-step">MicroVM (agent + /mnt/workspace)</span>
   <span className="arch-flow-arrow">↔</span>
@@ -67,14 +67,14 @@ Each agent runs in its own microVM with a persistent workspace. You connect via 
 
 ```bash
 # Drop into the agent's VM (interactive shell)
-agentcore exec --it --runtime my-coding-agent --session-id sess-jane-1234
+agentcore runtime shell --id my-coding-agent --session-id sess-jane-1234
 
 # Reconnect later — your session survived closing the laptop
-agentcore exec --it --session-id sess-jane-1234 --shell-id shell-789
+agentcore runtime shell --id my-coding-agent --session-id sess-jane-1234 --shell-id shell-789
 
 # One-shot command — no LLM, no token cost
-agentcore exec --runtime my-coding-agent --session-id sess-jane-1234 \
-  "cd /mnt/workspace && npm test"
+agentcore runtime exec --id my-coding-agent --session-id sess-jane-1234 \
+  --command "cd /mnt/workspace && npm test"
 ```
 
 Interactive shells support colors, tab completion, and Ctrl+C. On brief network drops the session reconnects automatically; longer drops print a resume command with the `--shell-id`.

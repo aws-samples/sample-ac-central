@@ -2,6 +2,7 @@
 title: Source Control
 sidebar_label: Source Control
 sidebar_position: 5
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
@@ -85,7 +86,7 @@ if __name__ == "__main__":
 ```
 
 :::info Dependencies and setup
-This sample requires the `mcp` package: add `mcp>=1.9.0` to your `pyproject.toml`. The `AGENTCORE_GATEWAY_URL` environment variable is injected automatically when your runtime has a Gateway configured. To add a Gateway: `agentcore add gateway --name GitHubGateway`, then add targets with `agentcore add gateway-target`. See the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> for the full setup.
+This sample requires the `mcp` package: add `mcp>=1.9.0` to your `pyproject.toml`. The `AGENTCORE_GATEWAY_URL` environment variable is injected automatically when your runtime has a Gateway configured. To add a Gateway: `agentcore add gateway --name GitHubGateway --enable-semantic-search`, then add targets with `agentcore add gateway-target`. See the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> for the full setup.
 :::
 
 The Gateway aggregates GitHub tools into a single MCP endpoint with semantic search. Tools are prefixed by target name (e.g., `GitHubMCP___create_pull_request`). Typical tools exposed: `get_issue`, `list_issue_comments`, `comment_on_issue`, `get_file`, `list_files`, `create_branch`, `put_file`, `create_pull_request`, and `merge_pull_request`.
@@ -123,7 +124,23 @@ def clone_repo(repo_url: str, workspace: str = "/mnt/workspace"):
 ```
 
 :::info Credential setup
-Store a fine-grained PAT or deploy key in Token Vault with `agentcore add credential --name github-token --api-key <token>`. The `GITHUB_TOKEN` environment variable is injected at runtime. The credential never appears in agent code or container images. See the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> for the full credential setup walkthrough.
+Write only the token to a local file, then store it as an API key credential provider:
+
+```bash
+agentcore add credentials api-key \
+  --name github-token \
+  --api-key file://./github-token.txt
+```
+
+The v1 CLI rejects inline secret values. To use stdin instead, pipe the token to `--api-key -`:
+
+```bash
+printf '%s' "$GITHUB_TOKEN" | agentcore add credentials api-key \
+  --name github-token \
+  --api-key -
+```
+
+Do not commit the token file. The `GITHUB_TOKEN` environment variable is injected at runtime. The credential never appears in agent code or container images. See the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> for the full credential setup walkthrough.
 :::
 
 ---

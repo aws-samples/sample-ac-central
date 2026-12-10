@@ -2,7 +2,7 @@
 title: Glossary
 sidebar_label: Glossary
 sidebar_position: 4
-last_verified: 2026-07-15
+last_verified: 2026-12-10
 ---
 
 # Glossary
@@ -31,7 +31,7 @@ An autonomous software process that uses a large language model to reason over i
 
 ### agentcore.json
 
-The project manifest read by the AgentCore CLI. It declares the agent name, runtime configuration (language version, entrypoint, environment variables), and references to capabilities such as Memory and Gateway. The CLI reads this file during `agentcore deploy`, `agentcore dev`, and `agentcore destroy`. The [AgentCore CLI repository](https://github.com/aws/agentcore-cli) is the authoritative source for the current schema.
+The project manifest read by the AgentCore CLI. It declares the agent name, runtime configuration (language version, entrypoint, environment variables), and references to capabilities such as Memory and Gateway. The CLI reads this file during project commands such as `agentcore deploy`, `agentcore dev`, and `agentcore remove`. To tear down a project, run `agentcore remove all --yes` to empty the project's resource collections, then `agentcore deploy --yes` to delete the deployed stack. See [Clean up](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html#agentcore-get-started-cli-cleanup) in the CLI quickstart. The [AgentCore CLI repository](https://github.com/aws/agentcore-cli) is the authoritative source for the current schema.
 
 ---
 

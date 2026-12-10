@@ -2,7 +2,7 @@
 title: Releases and Rollback
 sidebar_label: Releases and Rollback
 sidebar_position: 5
-last_verified: 2026-07-22
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
@@ -94,17 +94,37 @@ For details on choosing between modes, see the [A/B testing overview](https://do
 
 ### Traffic Splitting
 
-AgentCore Gateway handles weighted traffic splitting. You set a weight (0–100) for each variant; the gateway routes incoming requests proportionally.
+AgentCore Gateway handles weighted traffic splitting. You set the treatment weight (1–99); the control receives the remainder, and the gateway routes incoming requests proportionally.
 
 ```bash
-# Start an A/B test — the CLI requires a deployed gateway, variants,
-# traffic weights, and online evaluation configuration(s).
-# Use --disable-on-create to start the test in a stopped state,
-# or --role-arn to specify an execution role.
-agentcore run ab-test
+# Start a target-based A/B test. The CLI requires a deployed gateway,
+# the control and treatment Gateway targets, and an online evaluation
+# config for each variant. Use --enable-on-create false to create the
+# test in a paused state, or --role-arn to specify an execution role.
+agentcore eval ab-test target-based run \
+  --name release-candidate \
+  --gateway YOUR_GATEWAY_ID \
+  --control '{"gateway-target":"customer-support-control","online-eval":"CONTROL_ONLINE_EVAL_ID"}' \
+  --treatment '{"gateway-target":"customer-support-treatment","online-eval":"TREATMENT_ONLINE_EVAL_ID"}' \
+  --treatment-weight 10 \
+  --gateway-filter '{"targetPaths":["/customer-support-control/*"]}'
 ```
 
-You can also manage A/B tests programmatically. The equivalent API operations are `CreateABTest` and `GetABTest`, and you can poll results at any time with `agentcore view ab-test <id>` without affecting statistical validity. When results are significant, promote the winning variant with `agentcore promote ab-test -i <id>`. Both control and treatment variants are scored by online evaluators in parallel; the platform reports per-variant scores and statistical significance as traffic accumulates.
+You can also manage A/B tests programmatically. The equivalent API operations are `CreateABTest` and `GetABTest`, and you can poll results at any time with `agentcore eval ab-test get --id <id>` without affecting statistical validity. When results are significant, stop the test with `agentcore eval ab-test stop --id <id>` and create a Gateway rule with the AWS CLI to route traffic to the winning variant. Both control and treatment variants are scored by online evaluators in parallel; the platform reports per-variant scores and statistical significance as traffic accumulates.
+
+```bash
+# Stop the test. If the control won, stopping restores the control behavior.
+agentcore eval ab-test stop --id <ab-test-id>
+
+# Treatment won: route requests to the treatment Gateway target.
+aws bedrock-agentcore-control create-gateway-rule \
+  --gateway-identifier <gateway-id> \
+  --priority 100 \
+  --conditions '[{"matchPaths":{"anyOf":["/customer-support-control/*"]}}]' \
+  --actions '[{"routeToTarget":{"staticRoute":{"targetName":"customer-support-treatment"}}}]'
+```
+
+For a config-bundle test, stop the test and create the rule with a `configurationBundle.staticOverride` action for the treatment bundle ARN and version instead of `routeToTarget`. See [AgentCore CLI v1 breaking changes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-cli-migration-breaking-changes.html#breaking-changes_agentcore-promote-ab-test). The rule updates the live Gateway immediately and is not managed by `agentcore deploy`. To change an existing rule, use `aws bedrock-agentcore-control update-gateway-rule` with `--gateway-identifier` and `--rule-id`.
 
 ### Staged Rollout via A/B Testing
 

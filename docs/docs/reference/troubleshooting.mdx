@@ -2,11 +2,11 @@
 title: Troubleshooting
 sidebar_label: Troubleshooting
 sidebar_position: 3
-last_verified: 2026-07-08
+last_verified: 2026-12-10
 ---
 
 :::info Versions
-Examples built with **AgentCore CLI** `@aws/agentcore@0.26.0`. Commands or flags may differ in other versions. Run `agentcore --version` to check yours.
+Examples pin **AgentCore CLI** `@aws/agentcore@1.6.0`. Commands or flags may differ in other versions. Run `agentcore --version` to check yours.
 :::
 
 # Troubleshooting
@@ -21,10 +21,10 @@ Common issues and solutions when building agents on AgentCore.
 
 | Symptom                                  | Root Cause                            | Solution                                                      |
 | ---------------------------------------- | ------------------------------------- | ------------------------------------------------------------- |
-| `error starting dev server: terminal`    | IDE terminal can't allocate TTY       | Use `agentcore dev --logs` or run in a native terminal window |
+| `error starting dev server: terminal`    | IDE terminal can't allocate TTY       | Run in a native terminal window; `agentcore dev` defaults to `--mode headless` |
 | `.venv not found` / module import errors | Python deps not installed             | Run `cd app/<Name> && uv venv && uv sync`                     |
 | Port 8080 already in use                 | Another process on the port           | Kill it, or use `agentcore dev --port 8081`                   |
-| Payload shows "unknown" or garbled JSON  | CLI wraps input in `{"prompt":"..."}` | Add payload unwrapping logic (see below)                      |
+| Payload shows "unknown" or garbled JSON  | JSON is nested as a string under `prompt` | Add payload unwrapping logic (see below)                  |
 | `ModuleNotFoundError: bedrock_agentcore` | Package not in venv                   | Run `uv add bedrock-agentcore` then `uv sync`                 |
 | Hot reload not working                   | File outside watched directory        | Ensure changes are inside `app/<Name>/`                       |
 
@@ -32,13 +32,13 @@ Common issues and solutions when building agents on AgentCore.
 
 ### Payload Unwrapping
 
-When you send a prompt with `agentcore dev "<json>"`, the CLI wraps your JSON inside `{"prompt": "<your json as string>"}`. If your agent expects structured event payloads, unwrap it:
+When you send a test payload to a running dev server with `agentcore invoke --runtime <name> --local --payload '<json>'`, check whether the JSON your agent receives is nested as a string under `prompt`. If your agent expects structured event payloads, unwrap it:
 
 ```python
 import json
 
 def unwrap_payload(payload: dict) -> dict:
-    """Unwrap nested JSON from agentcore dev's prompt wrapper."""
+    """Unwrap nested JSON from a prompt wrapper."""
     if "prompt" in payload:
         prompt_value = payload["prompt"]
         if isinstance(prompt_value, str):
@@ -183,8 +183,9 @@ when {
 | Symptom                       | Root Cause             | Solution                                               |
 | ----------------------------- | ---------------------- | ------------------------------------------------------ |
 | `Unknown service` in boto3    | boto3 too old          | `pip install --upgrade boto3 botocore`                 |
-| CLI command not recognized    | Outdated CLI version   | `npm install -g @aws/agentcore@0.26.0` — before upgrading, check the [CLI releases page](https://github.com/aws/agentcore-cli/releases) for compatibility notes |
-| Session terminated early      | Idle timeout too short | Increase via `agentcore.json` or `agentcore add agent` |
+| CLI command not recognized    | Outdated CLI version   | `npm install -g @aws/agentcore@1.6.0` — before upgrading, check the [CLI releases page](https://github.com/aws/agentcore-cli/releases) for compatibility notes |
+| `agentcore add` or `agentcore remove` rejects the project | Project is still in the v0 format | Run [`agentcore migrate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-cli-migration-breaking-changes.html) from the project directory before adding or removing resources |
+| Session terminated early      | Idle timeout too short | Increase via `agentcore.json` or `agentcore add runtime` |
 | 504 Gateway Timeout on invoke | Agent took too long    | Check agent logs; optimize tool calls or model         |
 
 </div>
@@ -215,7 +216,7 @@ AgentCore uses two distinct IAM roles. Errors often come from confusing which ro
 
 | Role | When it is used | Common missing permissions |
 | ---- | --------------- | -------------------------- |
-| Deployment role (your caller identity) | Running `agentcore deploy`, `agentcore add`, `agentcore destroy` | `bedrock-agentcore:CreateAgentRuntime`, `iam:PassRole`, `ecr:*`, `cloudformation:*` |
+| Deployment role (your caller identity) | Running `agentcore deploy`, `agentcore add`, `agentcore remove` | `bedrock-agentcore:CreateAgentRuntime`, `iam:PassRole`, `ecr:*`, `cloudformation:*` |
 | Execution role (attached to the runtime) | Agent code running inside AgentCore | `bedrock:InvokeModel`, `bedrock-agentcore:GetMemory`, Lambda invoke, secrets access |
 
 </div>
@@ -242,7 +243,7 @@ If you see `AccessDeniedException` during deploy, the deployment role is missing
 If a deploy fails partway through or introduces a regression, you can return to the previous working state:
 
 1. Run `agentcore status` to identify which resources are in a failed or updating state.
-2. For CloudFormation-backed resources, open the AWS CloudFormation console and choose **Roll back** on the failed stack, or run `agentcore destroy` to tear down and re-deploy from a known-good `agentcore.json`.
+2. For CloudFormation-backed resources, open the AWS CloudFormation console and choose **Roll back** on the failed stack, or run `agentcore remove all` followed by `agentcore deploy --yes` to tear down and re-deploy from a known-good `agentcore.json`.
 3. To redeploy the previous configuration, restore `agentcore.json` from version control and run `agentcore deploy` again.
 4. If a runtime is stuck in `UPDATE_FAILED`, delete it manually in the AgentCore console or via CLI, then redeploy.
 
@@ -250,7 +251,7 @@ If a deploy fails partway through or introduces a regression, you can return to 
 
 ## Cleanup Failures
 
-Running `agentcore destroy` removes the CDK stack, but some resources may persist if deletion fails or if they were created outside the managed stack.
+Running `agentcore remove all` followed by `agentcore deploy --yes` removes the project resources and the CDK stack, but some resources may persist if deletion fails or if they were created outside the managed stack.
 
 <div className="fancy-table">
 
@@ -263,7 +264,7 @@ Running `agentcore destroy` removes the CDK stack, but some resources may persis
 
 </div>
 
-After running `agentcore destroy`, verify cleanup with:
+After the teardown deploy, verify cleanup with:
 
 ```bash
 agentcore status
@@ -284,7 +285,7 @@ Before sharing logs or pasting them into support channels:
 To inspect logs without exposing sensitive data in your terminal history, pipe output to a file first:
 
 ```bash
-agentcore logs --runtime MyAgent > /tmp/agent-logs.txt
+agentcore logs runtime --name MyAgent > /tmp/agent-logs.txt
 # Then redact before sharing
 ```
 
