@@ -2,10 +2,14 @@
 title: "Build your agents from terminal"
 sidebar_label: Build from CLI
 sidebar_position: 1
-last_verified: 2026-07-24
+last_verified: 2026-12-10
 ---
 
 import Link from '@docusaurus/Link';
+
+::::info Versions
+Examples on this page pin **AgentCore CLI** `@aws/agentcore@1.6.0`. Run `agentcore --version` to check your installed release.
+::::
 
 # Build Your Agent from the CLI
 
@@ -27,20 +31,59 @@ If your agent codebase is TypeScript:
 
 - [Build and deploy a TypeScript agent with the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-cli-typescript.html)
 
-## Quick CLI flow
+## Prerequisites
+
+Run the commands in this guide from a terminal on your local machine. Install Node.js 20.12 or later, Python 3.10 or later, and uv, then configure AWS credentials for the account you want to deploy to. Your identity needs permission to call AgentCore and assume the CDK bootstrap roles. See the [AgentCore CLI prerequisites](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html#agentcore-get-started-cli-prerequisites) for the complete list, including IAM and model access.
+
+Install the CLI and check the version:
 
 ```bash
-# Scaffold a project using the interactive wizard
-agentcore create
+npm install -g @aws/agentcore@1.6.0
+agentcore --version
+```
 
-# Run locally with hot-reload
+The account comes from the AWS credentials that the CLI resolves, so choose the AWS profile or environment credentials for your target account. Set the Region with `AWS_REGION` or the global `--region` option, for example `agentcore deploy --region us-west-2`. The first deploy records the account and Region as a deployment target in `agentcore/aws-targets.json`. See [configuring the AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) and the [CLI command reference](https://github.com/aws/agentcore-cli/blob/HEAD/command.md#global-options).
+
+---
+
+## Quick CLI flow
+
+**AgentCore-native:** this flow uses the AgentCore CLI to create Runtime and Memory resources through the service APIs.
+
+Create a Python Strands project non-interactively and move into the project directory:
+
+```bash
+agentcore create --name MyProject --template agent-python-strands
+cd MyProject
+```
+
+Running `agentcore create` without options opens the interactive wizard. The `agent-python-strands` template creates a Python `CodeZip` Runtime named `agent`, adds an AgentCore Memory resource, and installs the dependencies. See the [Python CLI tutorial](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-cli.html).
+
+Start the local Runtime with hot reload:
+
+```bash
 agentcore dev
+```
 
-# Deploy when ready
+`agentcore dev` runs headless and streams Runtime output to your terminal. Use `agentcore dev --mode browser` to open Agent Inspector. Stop the local server before deploying.
+
+Build the deployable artifacts and deploy:
+
+```bash
+agentcore build
 agentcore deploy
 ```
 
-The wizard prompts for your language, framework, model provider, and build method. See the canonical tutorials above for non-interactive options and complete configuration details.
+`agentcore build` validates the project specification and builds the artifacts. The first deploy bootstraps AWS CDK and can take a few minutes. See the [complete CLI guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html#agentcore-get-started-cli-deploy).
+
+Check the deployed Runtime and Memory, then invoke the Runtime:
+
+```bash
+agentcore status
+agentcore invoke --runtime agent --payload '{"prompt":"Hello, what can you do?"}'
+```
+
+**Adjacent AWS service:** CloudWatch stores the Runtime logs and traces. `agentcore deploy` turns on [CloudWatch Transaction Search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-permissions.html#runtime-permissions-cli) in the target account and Region if it is not already active. If the identity lacks the required permissions, the deploy skips this step and continues. To turn off this step, run `agentcore config transactionSearch false`. Review the setting in CloudWatch, or enable it yourself with [Enabling CloudWatch Transaction Search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html#observability-configure-builtin-cw).
 
 ---
 
@@ -50,7 +93,7 @@ If you prefer AgentCore to manage the agent loop (model selection, system prompt
 
 - [Get started with the managed harness](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-get-started.html)
 
-The CLI path above gives you full control over the orchestration layer. The harness path trades that control for faster setup — you configure rather than code. Both deploy to AgentCore Runtime with the same security and scaling characteristics.
+**AgentCore-native:** The CLI path above gives you full control over the orchestration layer. The harness path trades that control for faster setup — you configure rather than code. Both run on AgentCore Runtime and share the same [security boundary](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-security.html). Each harness session runs in an [isolated microVM](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html), with IAM or JWT authentication at the boundary.
 
 ---
 
@@ -62,7 +105,7 @@ The CLI gives you a local dev loop with hot-reload, version-controlled declarati
 
 ## What happens after deployment
 
-The deployed endpoint uses [IAM authorization with SigV4-signed requests](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-permissions.html) by default — it cannot be invoked without valid AWS credentials. For production, follow the [Runtime security best practices](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html) and scope [`bedrock-agentcore:InvokeAgentRuntime`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-permissions.html) to specific principals. Consider [AWS PrivateLink](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/vpc-interface-endpoints.html) if you need private API access from your VPC to AgentCore without traversing the public internet. Configure Runtime VPC connectivity and egress controls separately for the agent's outbound traffic.
+The deployed endpoint uses [IAM authorization with SigV4-signed requests](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-oauth.html) by default — it cannot be invoked without valid AWS credentials. For production, follow the [Runtime security best practices](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html) and scope [`bedrock-agentcore:InvokeAgentRuntime`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-oauth.html#runtime-restrict-iam-gateway) to specific principals. Consider [AWS PrivateLink](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/vpc-interface-endpoints.html) if you need private API access from your VPC to AgentCore without traversing the public internet. Configure Runtime VPC connectivity and egress controls separately for the agent's outbound traffic.
 
 ---
 
@@ -75,3 +118,22 @@ The deployed endpoint uses [IAM authorization with SigV4-signed requests](https:
 :::warning
 Everything produced by this tutorial is a prototype until you have applied the controls in [Preparing for production](/docs/operate/production-readiness). Do not use a prototype endpoint to serve real user traffic.
 :::
+
+---
+
+## Cleanup
+
+Remove every resource from the project specification, then deploy the empty specification to tear down the project stack:
+
+```bash
+agentcore remove all --yes
+agentcore deploy --yes
+```
+
+`remove all` clears the resources from `agentcore/agentcore.json`. The follow-up deploy detects the empty state and removes the project Runtime, Memory, and project stack. `--yes` skips the confirmation prompts. See [Clean up](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html#agentcore-get-started-cli-cleanup) in the complete CLI guide.
+
+A first deploy can also leave shared CDK bootstrap resources and the account/Region Transaction Search setting in place. Review these before removing them, and do not remove shared resources that another project uses.
+
+## Cost note
+
+Runtime, Memory, CloudWatch logs and traces, and Amazon Bedrock model invocations can incur charges while the project is deployed and invoked. Remove the stack when you finish. See [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) and [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/) for current rates.
