@@ -2,7 +2,7 @@
 title: Coding Agents
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -59,7 +59,7 @@ For a side-by-side comparison with Conversational and Workflow patterns, see the
 | Identity-aware access to repositories and CI systems  | Nascent archetype; patterns are still maturing               |
 | [Scale-to-zero between tasks](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) | Build/test feedback loops add latency                        |
 | Full traceability from trigger to PR                  | Complex multi-file reasoning still challenging for models    |
-|                                                        | Runtime microVM sessions cap at 2 vCPU/8 GB and a 2 GB container image; workloads exceeding either need Runtime Instances |
+|                                                        | Runtime microVM sessions default to 2 vCPU/8 GB, up to 8 vCPU/32 GB with a [resource configuration](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-v2-resource-configurations) on platform version V2. Compressed container images are limited to 2 GB on V1 and 10 GB on V2. Sessions end after 8 hours at most; consider [Runtime Instances](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-instances-how-it-works.html#runtime-instances-when-to-use) for sessions up to 14 days, GPU or other chosen instance types, or multi-agent sessions on one instance ([quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html)) |
 
 </div>
 

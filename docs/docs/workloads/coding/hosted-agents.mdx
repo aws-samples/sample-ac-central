@@ -2,7 +2,7 @@
 title: Hosted IDE Agents
 sidebar_label: Hosted IDE Agents
 sidebar_position: 9
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -98,26 +98,29 @@ Sub-agents inherit the MCP configuration. The Gateway aggregates all targets int
 
 ## Example: Deploy Claude Code on AgentCore
 
-The core deployment step is creating a runtime with your container image and a shared filesystem:
+**Label:** AgentCore-native (Runtime; session storage and PUBLIC-mode S3 Files mounts are Preview) and Adjacent AWS service (Amazon S3 Files). PUBLIC-mode S3 Files needs platform version V2 and is available in supported commercial Regions (V2 is not available in AWS GovCloud (US-West), per [how Runtime works](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-enable-v2)); see [file system configurations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-filesystem-configurations.html).
+
+The core deployment step is creating a runtime with your container image and a shared filesystem. `CreateAgentRuntime` belongs to the control-plane API, so the example uses the `bedrock-agentcore-control` client. The `bedrock-agentcore` client is the data-plane client for calls such as `invoke_agent_runtime`. See the [CreateAgentRuntime API reference](https://docs.aws.amazon.com/bedrock-agentcore-control/latest/APIReference/API_CreateAgentRuntime.html).
 
 ```python
 import boto3
 
-client = boto3.client("bedrock-agentcore", region_name="us-west-2")
+client = boto3.client("bedrock-agentcore-control", region_name="us-west-2")
 
 client.create_agent_runtime(
     agentRuntimeName="claude-code-agent",
     agentRuntimeArtifact={
         "containerConfiguration": {
-            "containerUri": "123456789012.dkr.ecr.us-west-2.amazonaws.com/claude-code:latest"
+            "containerUri": "123456789012.dkr.ecr.us-west-2.amazonaws.com/claude-code:1.0.0"
         }
     },
+    platformVersion="V2",
     networkConfiguration={"networkMode": "PUBLIC"},
     protocolConfiguration={"serverProtocol": "HTTP"},
     filesystemConfigurations=[
         {"sessionStorage": {"mountPath": "/mnt/workspace"}},
         {"s3FilesAccessPoint": {
-            "accessPointArn": "arn:aws:s3files:us-west-2:123456789012:access-point/skills-ap",
+            "accessPointArn": "arn:aws:s3files:us-west-2:123456789012:file-system/fs-0123456789abcdef0/access-point/fsap-0123456789abcdef0",
             "mountPath": "/mnt/s3files"
         }},
     ],
@@ -127,13 +130,19 @@ client.create_agent_runtime(
 
 The container image includes the Claude Code CLI, Node.js, and an entrypoint that sets `CLAUDE_CODE_USE_BEDROCK=1`. S3 Files at `/mnt/s3files` provides shared skills and MCP proxy scripts across all sessions; session storage at `/mnt/workspace` gives each session its own persistent project directory.
 
-Runtime microVM sessions are capped at 2 vCPU/8 GB and a 2 GB container image, both fixed limits. For coding agents with heavier toolchains, larger dependency sets, or repository clones that exceed these ceilings, use [Runtime Instances](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/) for AWS-managed EC2 compute with configurable instance sizing.
+Runtime microVM sessions get 2 vCPU/8 GB by default. On platform version V2, resource configurations raise the ceiling to 8 vCPU/32 GB per session. Compressed container images are limited to 2 GB on platform version V1 and 10 GB on V2 (V2 is the default for new runtimes). For coding agents with heavier toolchains, larger dependency sets, or repository clones that outgrow the microVM defaults, first try a V2 resource configuration and a larger image. Use [Runtime Instances](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-instances-how-it-works.html#runtime-instances-when-to-use) (AWS-managed EC2 in your account) when you need sessions longer than 8 hours (up to 14 days), a GPU or other chosen instance types, or several collaborating agents on one instance. Sources: [Quotas for Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) and [How AgentCore Runtime works](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-platform-versions).
+
+:::info Verified with
+Ran: AgentCore CLI 1.6.0 accepted the `s3FilesAccessPoint` and `efsAccessPoint` field names in `agentcore add runtime --filesystem-configurations` and rejected the old `s3Files` and `efsStorage` names. The top-level `create_agent_runtime` input names (including `platformVersion`), the `filesystemConfigurations` members, and the nested names `containerConfiguration.containerUri`, `networkConfiguration.networkMode` and `protocolConfiguration.serverProtocol` (whose values include `HTTP`) were checked against the botocore 1.44.19 service model, where the method exists on `bedrock-agentcore-control` only.
+
+Not run: a deployed runtime with a mounted S3 Files access point, and the full `create_agent_runtime` call against AWS. Nothing on this page was deployed to AWS. The account ID, role, access point and image tag in the example are placeholders.
+:::
 
 ---
 
 ## Full Deployment Walkthrough
 
-Each agent follows the same pattern: `setup.sh` (build arm64 image, push to ECR) then `deploy.py` (create IAM role + AgentCore Runtime).
+Each agent follows the same pattern: `setup.sh` (build the container image, push to ECR) then `deploy.py` (create IAM role + AgentCore Runtime). The image must match the runtime's CPU architecture. arm64 is the default. x86_64 is available only on Runtime platform version V2, in a subset of Regions, and needs a `linux/amd64` image. The architecture cannot be changed after the runtime is created. See [CPU architecture](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-cpu-architecture).
 
 For the full infrastructure walkthroughs:
 

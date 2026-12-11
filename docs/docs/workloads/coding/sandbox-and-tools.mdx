@@ -2,6 +2,7 @@
 title: Sandbox & Tools
 sidebar_label: Sandbox & Tools
 sidebar_position: 4
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -29,17 +30,23 @@ Coding agents execute code they generate. Without isolation, a bad generation co
 
 ## Persistent Storage Options
 
-The runtime supports three mount types under `filesystemConfigurations`. Pick by persistence and sharing needs:
+**Label:** AgentCore-native (Runtime `filesystemConfigurations`, session storage in Preview). S3 Files, EFS and S3 are Adjacent AWS services that you bring yourself.
+
+A runtime accepts up to five entries under `filesystemConfigurations`. Each entry holds exactly one of five mount types, named as the API names them: `sessionStorage`, `s3FilesAccessPoint`, `efsAccessPoint`, `capacityProviderVolume` and `s3BucketMount`. Pick by persistence and sharing needs. Source: [File system configurations for AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-filesystem-configurations.html).
 
 <div className="fancy-table fancy-table--auto-first">
 
-| Storage           | Persistence                                  | Sharing                                   | Best For                                              |
-|-------------------|----------------------------------------------|-------------------------------------------|-------------------------------------------------------|
-| Session Storage (Preview) | Survives stop/resume; 14-day idle expiry | Isolated per session                | Agent workspace: cloned repos, build artifacts        |
-| S3 Files          | Permanent (S3 lifecycle rules apply)         | Shared across sessions and agents          | Shared skills, templates, reference code              |
-| EFS               | Permanent (until deleted)                    | Shared across sessions and agents          | Large repos, shared dependency caches, ML models      |
+| Storage (API key)                       | Persistence                                                        | Sharing                                         | Best For                                              |
+|-----------------------------------------|--------------------------------------------------------------------|-------------------------------------------------|-------------------------------------------------------|
+| Session storage (`sessionStorage`, Preview) | Survives stop/resume; 14-day idle expiry; resets on version update | Isolated per session                         | Agent workspace: cloned repos, build artifacts        |
+| S3 Files (`s3FilesAccessPoint`)         | Customer-managed, permanent; syncs to the backing S3 bucket        | Shared across sessions and agents               | Shared skills, templates, reference code              |
+| EFS (`efsAccessPoint`)                  | Customer-managed, permanent until you delete it                    | Shared across sessions and agents               | Large repos, shared dependency caches, ML models      |
+| S3 bucket (`s3BucketMount`)             | Customer-managed; objects stay in your bucket                      | Shared, or per session with a `{runtimeSessionId}` prefix | Datasets, generated reports, per-session working files |
+| Capacity provider volume (`capacityProviderVolume`) | Amazon EBS volume defined on the capacity provider; survives stop/resume | Per session                       | Workspace and checkpoints for long-running Instances sessions |
 
 </div>
+
+Session storage is for microVM runtimes. Capacity provider volumes are for Instances runtimes. S3 Files, EFS and S3 bucket mounts are for microVM runtimes, and `s3BucketMount` needs platform version V2. S3 Files and EFS access points need `networkMode` `VPC`, or `PUBLIC` (Preview) on platform version V2. An S3 bucket mount works in either network mode.
 
 ### Session Storage
 
@@ -51,8 +58,8 @@ The default choice for a coding agent's workspace at `/mnt/workspace`:
 |-------------------|--------------------------------------------------|
 | Status            | Public Preview                                   |
 | Mount path        | Configurable under `/mnt/` (e.g., `/mnt/workspace`) |
-| Max size          | 1 GB per session                                 |
-| Persistence       | Survives stop/resume; 14-day idle expiry         |
+| Max size          | 1 GB per session ([Session storage limits](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html#session-storage-limits)) |
+| Persistence       | Survives stop/resume; 14-day idle expiry; resets on version update |
 | Filesystem ops    | Full POSIX — git, npm, pip, cargo all work       |
 | Isolation         | Per-session (one session cannot see another's data) |
 
@@ -67,13 +74,23 @@ Use these when the agent needs data that outlives sessions or is shared across a
 ```json
 "filesystemConfigurations": [
   {"sessionStorage": {"mountPath": "/mnt/workspace"}},
-  {"s3Files": {"mountPath": "/mnt/skills", "accessPointArn": "arn:aws:s3:...:accesspoint/skills"}},
-  {"efsStorage": {"mountPath": "/mnt/shared", "fileSystemId": "fs-abc123", "accessPointId": "fsap-def456"}}
+  {"s3FilesAccessPoint": {"mountPath": "/mnt/skills", "accessPointArn": "<s3-files-access-point-arn>"}},
+  {"efsAccessPoint": {"mountPath": "/mnt/shared", "accessPointArn": "<efs-access-point-arn>"}}
 ]
 ```
 
+Both bring-your-own types take an access point ARN and a mount path. `s3Files` and `efsStorage` (with `fileSystemId` and `accessPointId`) are not API field names. In the AgentCore CLI 1.6.0, `agentcore add runtime --filesystem-configurations` accepts the names above and rejects the old ones with "Invalid input at filesystemConfigurations". It takes inline JSON only, so `file://` is rejected. For EFS and S3 Files, add `--network-mode VPC`, or `--network-mode PUBLIC` with `--platform-version V2` (Preview, commercial Regions only).
+
+The execution role needs mount permissions for each access point, and the access point's POSIX UID/GID must match the user your container runs as. See the [IAM permissions and mount flow](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-filesystem-configurations.html#byo-file-system-iam-permissions) in the developer guide.
+
+:::info Verified with
+Ran: AgentCore CLI 1.6.0 accepted `s3FilesAccessPoint` and `efsAccessPoint` (each with `accessPointArn` and `mountPath`) and wrote them to `agentcore.json` unchanged. It rejected `s3Files` and `efsStorage`, and it rejected `--filesystem-configurations file://...` with "Invalid JSON". The five mount types and the limit of five entries come from the botocore 1.44.19 service model and the developer guide page above. The `--network-mode` and `--platform-version V2` combination comes from the CLI 1.6.0 help and the developer guide ([PUBLIC mode on V2](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-filesystem-configurations.html)), not from a run.
+
+Not run: a deployed runtime with a mounted EFS or S3 Files access point. Nothing on this page was deployed to AWS.
+:::
+
 - **S3 Files** works well for read-mostly shared assets: agent skills, prompt libraries, code templates. The autonomous coding samples mount skills this way so every agent instance sees the same playbooks.
-- **EFS** suits large or frequently-written shared state: monorepos too big for the 1 GB session limit, warm dependency caches (`node_modules`, `venv`), or models. Standard NFS semantics apply.
+- **EFS** suits large or frequently-written shared state: monorepos too big for the 1 GB [session storage limit](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html#session-storage-limits), warm dependency caches (`node_modules`, `venv`), or models. Standard NFS semantics apply.
 
 :::tip Choosing storage
 Start with session storage alone — it covers the common case (one agent, one task, one workspace). Add S3 Files when you find yourself copying the same reference material into every session. Add EFS when repo size or shared write access becomes the constraint.
