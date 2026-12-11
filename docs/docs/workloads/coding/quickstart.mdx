@@ -2,7 +2,7 @@
 title: "Quick Start: Coding Agent"
 sidebar_label: Quick Start
 sidebar_position: 2
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -121,7 +121,7 @@ Before a coding agent's output reaches production systems, enforce approval gate
 |---|---|---|
 | Model inference tokens | Plan and Generate phases call the LLM; multi-turn validation loops multiply token usage | Choose model size for your task; set iteration limits |
 | Code Interpreter sessions | Each [session](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-session-characteristics.html) provides an isolated sandbox billed at $0.0895/vCPU-hour + $0.00945/GB-hour of active consumption; multiple code executions can share one session | Set session timeouts; reuse sessions within a single agent invocation when possible |
-| Runtime execution (CPU + memory) | Agent processing billed per second of active consumption ($0.0895/vCPU-hour + $0.00945/GB-hour) | [Scale-to-zero](https://aws.amazon.com/bedrock/agentcore/pricing/); bound validation loops with framework iteration limits |
+| Runtime execution (CPU + memory) | Agent processing billed per second of actual consumption at the Runtime v2 consumption rates for arm ($0.1276/vCPU-hour + $0.0169/GB-hour); CPU is not charged during I/O wait; v2 is the default for new runtimes, and v1, x86 and committed-baseline rates differ (see [pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)) | [Scale-to-zero](https://aws.amazon.com/bedrock/agentcore/pricing/); bound validation loops with framework iteration limits |
 | Log ingestion | CloudWatch charges per GB for execution logs and outputs | Set retention policies; filter verbose execution output |
 
 </div>

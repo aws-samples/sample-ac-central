@@ -2,7 +2,7 @@
 title: "Quick Start: Conversational Agent"
 sidebar_label: Quick Start
 sidebar_position: 2
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -79,7 +79,7 @@ Find the right conversational sample for your use case, understand the risks, an
 
 ## Safe First-Deployment Patterns
 
-- Deploy with scale-to-zero to avoid charges when idle, but remember that Memory records and CloudWatch logs still accrue cost. Review the [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) for idle timeout defaults and configurable values.
+- Deploy with scale-to-zero to reduce idle cost, but remember that Memory records and CloudWatch logs still accrue cost. Review the [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) for idle timeout defaults and configurable values.
 - Start with the default model and tools; add capabilities incrementally after validating each works correctly.
 - Use [`agentcore dev`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-cli.html) for local iteration before deploying to AWS — local testing verifies agent logic without incurring cloud costs.
 - Review the [Production Readiness checklist](/docs/operate/production-readiness) before routing real users. Note that [CLI-generated IAM policies are not suitable for production](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html) — create scoped custom policies before serving real traffic.
@@ -91,12 +91,12 @@ Find the right conversational sample for your use case, understand the risks, an
 | Cost Driver | What Generates It | How to Manage |
 |---|---|---|
 | Model inference tokens | Every invocation calls the configured LLM; multi-turn conversations multiply token usage | Choose model size for your task; monitor token usage; use summarization strategies to avoid replaying full history |
-| Memory — short-term | $0.25 per 1,000 new events ingested | Set `eventExpiryDuration`; clean up test data |
+| Memory — short-term | $1.00 per GB ingested, $0.20 per GB retrieved, $0.10 per GB-month stored; events bill at a 12 KB minimum | Set `eventExpiryDuration`; clean up test data |
 | Memory — long-term storage | $0.75 per 1,000 records stored/month (built-in strategies) | Scope retention policies; delete prototype memory resources |
 | Memory — long-term retrieval | $0.50 per 1,000 retrievals | Retrieve only when needed; avoid unnecessary recall on every turn |
 | Gateway invocations | Each tool call via Gateway is $0.005 per 1,000 invocations | Batch tool calls where possible; cache results for repeated lookups |
 | Policy authorization | $0.000025 per request + $0.13 per 1,000 input tokens processed | Negligible at tutorial volume; monitor at scale |
-| Runtime execution (CPU + memory) | $0.0895/vCPU-hour + $0.00945/GB-hour while the session is active | Scale-to-zero; set idle session timeouts; avoid long-lived idle sessions |
+| Runtime execution (CPU + memory) | Runtime v2 consumption rates (arm): $0.1276/vCPU-hour + $0.0169/GB-hour, billed per second; CPU is not charged during I/O wait; v2 is the default for new runtimes, and v1, x86 and committed-baseline rates differ ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)) | Scale-to-zero; set idle session timeouts; avoid long-lived idle sessions |
 | Identity token requests | $0.010 per 1,000 token requests (free when used through Runtime or Gateway) | Typically no cost for standard conversational flows |
 | Log ingestion | CloudWatch charges per GB for spans, logs, and metrics | Set retention policies; filter verbose output |
 

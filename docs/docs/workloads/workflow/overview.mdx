@@ -2,7 +2,7 @@
 title: Workflow Agents
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -54,7 +54,7 @@ For a side-by-side comparison with Conversational and Coding patterns, see the [
 
 | Strengths                                              | Limitations                                                      |
 |--------------------------------------------------------|------------------------------------------------------------------|
-| [Scale-to-zero](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) (no idle compute between events) | Not suited for multi-turn human conversations                    |
+| [Scale-to-zero](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) (reduces idle cost between events) | Not suited for multi-turn human conversations                    |
 | [Bounded autonomy via Cedar policies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) | Requires upfront policy design to constrain behavior             |
 | Event-driven fits existing AWS infrastructure          | More complex trigger setup than a simple API endpoint            |
 | LLM reasoning handles edge cases scripts cannot        | Non-deterministic: same event may produce different actions      |
@@ -93,7 +93,7 @@ Where scripts need explicit branching for every case, the LLM reasons over the e
 |-------------------|-------------------------------------------------------|--------------------------------------------------------|
 | **Identity**      | Service identity (client credentials, SigV4)          | Agent authenticates as a service, not a user           |
 | **Memory**        | SEMANTIC per entity, or stateless                     | Cross-invocation context about incidents/tickets       |
-| **Runtime**       | Short-lived sessions (up to 15 min ¹), scale-to-zero   | Cost-efficient, no idle compute                        |
+| **Runtime**       | Short-lived sessions (up to 15 min ¹), scale-to-zero   | Cost-efficient, reduces idle cost                      |
 | **Policy Engine** | Cedar policies for bounded autonomy                   | Constrain which tools the agent can call and when      |
 | **Evaluations**   | [`Builtin.GoalSuccessRate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), [`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), [`Builtin.TrajectoryAnyOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), [`Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) | Continuous quality measurement in production           |
 | **Observability** | Per-invocation tracing with event context             | Full audit trail for every decision                    |
@@ -101,7 +101,7 @@ Where scripts need explicit branching for every case, the LLM reasons over the e
 
 </div>
 
-> ¹ Session idle timeout defaults to 15 minutes; maximum session lifetime is 8 hours. These are runtime-level settings, not workflow-specific. See [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html).
+> ¹ Session idle timeout defaults to 15 minutes; maximum session lifetime is 8 hours on microVMs (up to 14 days on Instances). These are runtime-level settings, not workflow-specific. See [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html).
 
 ---
 

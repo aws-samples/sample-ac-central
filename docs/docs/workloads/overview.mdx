@@ -2,7 +2,7 @@
 title: Agent Workloads
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-07-24
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -107,12 +107,12 @@ Use this table to map your requirements to a reference category. Multiple "best 
 | **Scaling pattern**    | Concurrent sessions (many users)       | Event throughput (many events per second)         | Concurrent tasks (many repos/PRs)        |
 | **Key metrics** ²      | `Builtin.Helpfulness`, `Builtin.Correctness` | `Builtin.GoalSuccessRate`, trajectory match evaluators | Code quality, test pass rate (no code-specific built-in evaluator) |
 | **Idle cost** ³        | Scale-to-zero between sessions         | Scale-to-zero between events                      | Scale-to-zero between tasks              |
-| **Compute lifecycle**  | Up to 8 hours (session affinity) ¹    | Short-lived by design; sessions stop at the default 15-minute idle timeout ¹ | Up to 8 hours (long-running) ¹          |
+| **Compute lifecycle**  | Up to 8 hours on microVMs (session affinity) ¹    | Short-lived by design; sessions stop at the default 15-minute idle timeout ¹ | Up to 8 hours on microVMs, up to 14 days on Instances (long-running) ¹          |
 | **Guardrails focus**   | [Content filters, PII, prompt injection](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html) | [Tool-level policies (Cedar)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html), bounded autonomy | Code quality gates, security scanning    |
 
 </div>
 
-> ¹ Session duration and scaling behaviors are architecture guidance based on typical AgentCore usage patterns, not per-workload limits — the maximum compute lifetime is the same for every runtime. Verify current limits in the [AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html).
+> ¹ Session duration and scaling behaviors are architecture guidance based on typical AgentCore usage patterns, not per-workload limits. The maximum session duration depends on the compute type, not the workload: up to 8 hours on microVMs and up to 14 days on Instances (both adjustable through lifecycle settings up to those maximums). Verify current limits in the [AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html).
 >
 > ² `Builtin.*` names are [AgentCore Evaluations built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html). Trajectory matching is a family: `Builtin.TrajectoryInOrderMatch`, `Builtin.TrajectoryAnyOrderMatch`, and `Builtin.TrajectoryExactOrderMatch`.
 >
