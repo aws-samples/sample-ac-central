@@ -2,7 +2,7 @@
 title: Bounded Autonomy
 sidebar_label: Bounded Autonomy
 sidebar_position: 4
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -35,9 +35,9 @@ Without bounded autonomy, you get one of two outcomes:
 | Capability                  | Detail                                                                      |
 |-----------------------------|-----------------------------------------------------------------------------|
 | Tool-level access control   | Allow or deny specific tools based on Cedar policies.                       |
-| Combined schema size        | The Cedar schema generated from a policy engine's associated gateways is capped at 400 KB, driven by tool count and input-parameter complexity rather than policy count. Gateways with a very large or complex tool catalog may need a dedicated policy engine. See the [AgentCore limitations reference](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-limitations-section.html). |
+| Combined schema size        | The Cedar schema generated from a policy engine's associated gateways is capped at 400 KB, driven by tool count and input-parameter complexity. For a very large or complex tool catalog, the quotas page suggests separate policy engines per gateway or removing unused tools. See "Cedar schema size" under [AgentCore Policy service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html#policy-resource-limits). |
 | Condition-based enforcement | Restrict tool use based on request context (time, entity type, priority).   |
-| [LOG_ONLY vs ENFORCE modes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-getting-started.html)   | Start with LOG_ONLY to observe decisions; switch to ENFORCE for production. |
+| [LOG_ONLY vs ENFORCE modes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-enforcement-modes.html)   | LOG_ONLY evaluates and logs decisions without enforcing them; ENFORCE allows or denies. For production, see the [Production Readiness](/docs/operate/production-readiness) checklist. |
 | [Audit trail](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)                 | Every policy evaluation is logged with full context in CloudWatch.          |
 | Multi-policy composition    | Combine multiple policies. Deny always wins over permit.                    |
 
@@ -75,6 +75,24 @@ when {
 };
 ```
 
+### Principal type follows the gateway's inbound authorization
+
+Both policies above use `principal is AgentCore::OAuthUser`, which matches callers on a gateway that uses OAuth (JWT) inbound authorization. [The principal type depends on how the gateway authenticates callers](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-scope.html#policy-principal). On a gateway that uses `AWS_IAM` (SigV4) inbound authorization, the principal is `AgentCore::IamEntity`, so a policy written for `OAuthUser` does not match those callers. IAM principals have no tags. Their `id` attribute holds the caller's IAM ARN, so match on `principal.id` instead:
+
+```cedar
+// Same rule for an AWS_IAM gateway: match the caller's role, not OAuth claims
+permit(
+  principal == AgentCore::IamEntity::"arn:aws:sts::123456789012:assumed-role/incident-remediation-agent",
+  action == AgentCore::Action::"RemediationTools___restart_service",
+  resource == AgentCore::Gateway::"arn:aws:bedrock-agentcore:us-west-2:123456789012:gateway/incident-gateway"
+)
+when {
+  context.input.priority == "HIGH"
+};
+```
+
+The entity ID has the form `arn:aws:sts::<account-id>:assumed-role/<role-name>`, without a session name, and the documentation says this format is stable across invocations, so `principal ==` matches one role exactly. For account-wide or prefix matches, use `principal.id like` with `*` wildcards. See [IAM entity attributes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-conditions.html#policy-iam-attributes). The examples on this page are illustrative and were not deployed. *Preview:* when the caller's IAM session carries an origin identity, the principal also has an `originIdentity` attribute that identifies the user or workload the request originates from. Test it with `principal has originIdentity` before reading its fields. The attribute is subject to change; see [Agent and workload identity in policies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-scope.html#policy-principal-origin-identity).
+
 ---
 
 ## Policy Design Patterns
@@ -95,10 +113,18 @@ when {
 
 ## LOG_ONLY vs ENFORCE
 
-Start in [LOG_ONLY mode](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-getting-started.html) to understand your agent's decision patterns before constraining it:
+Use [LOG_ONLY mode](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-test-a-policy.html) to understand your agent's decision patterns before constraining it. The [policy engine's mode is set on the gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-enforcement-modes.html) (`policyEngineConfiguration.mode`):
 
-1. **LOG_ONLY** — Policies are evaluated but not enforced. Violations are logged but the agent proceeds. Use during development and initial production deployment to build confidence.
-2. **ENFORCE** — Policies are evaluated and enforced. The agent cannot exceed its permitted actions. Switch to this once you've validated the policy set against real traffic.
+1. **LOG_ONLY** — The policy engine evaluates every request and logs whether the action would be allowed or denied, without enforcing the decision. Every tool call succeeds, regardless of any `forbid` policy. Use it to observe how your policies would treat real traffic.
+2. **ENFORCE** — The policy engine enforces its decisions by allowing or denying agent operations. Switch to this once the policy set looks right against that traffic.
+
+Because every tool call succeeds in LOG_ONLY, it blocks nothing, so do not leave a gateway in it once the agent can reach production tools. [Production Readiness](/docs/operate/production-readiness) lists ENFORCE as a launch item, with a documented exception as the only alternative. The only duration the Policy documentation mentions is for tuning a guardrail threshold: days or weeks of representative production traffic ([Choosing a threshold with LOG_ONLY mode](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-test-a-policy.html#choosing-a-threshold-with-log-only-mode)). It states no period for other policies.
+
+To observe a single new policy without relaxing the rest, set the [policy-level `enforcementMode`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-test-a-policy.html#log-only-policies-and-log-only-policy-engines) to `LOG_ONLY` on an engine that is in ENFORCE mode. That policy is evaluated and reported in traces and CloudWatch metrics, and the other `ACTIVE` policies keep enforcing. You then promote it to `ACTIVE` with `UpdatePolicy`. The engine-level mode takes precedence: when the engine is attached to a gateway in LOG_ONLY mode, no policy can deny an action, even one set to `ACTIVE`.
+
+:::warning Restrict who can change the mode
+Anyone with the `bedrock-agentcore:UpdateGateway` permission can switch a gateway from ENFORCE to LOG_ONLY, which disables enforcement. The same permission can set `policyEngineConfiguration` to `null`, which removes the policy engine. No separate action or condition key protects the `mode` field, so [grant `UpdateGateway` only to trusted principals](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-enforcement-modes.html#policy-enforcement-modes-security).
+:::
 
 [Policy evaluation logs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html) in CloudWatch show every evaluation decision — use them during the LOG_ONLY phase to identify gaps before switching to ENFORCE.
 
@@ -108,7 +134,7 @@ Start in [LOG_ONLY mode](https://docs.aws.amazon.com/bedrock-agentcore/latest/de
 
 1. **Classify risk** — Use the [Agentic AI Security Scoping Matrix](https://aws.amazon.com/ai/security/agentic-ai-scoping-matrix/) to determine which actions need conditions or human approval.
 2. **Define policies** — Write Cedar policies that match your organization's autonomy boundaries.
-3. **Deploy in LOG_ONLY** — Observe the agent's behavior against real events. Review [policy evaluation logs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html).
+3. **Deploy in LOG_ONLY** — Observe how the policies would treat the agent's behavior against real events. Nothing is blocked in this phase. Review [policy evaluation logs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html).
 4. **Tune policies** — Adjust based on false positives (blocking legitimate actions) and false negatives (allowing unintended actions).
 5. **Switch to ENFORCE** — Once satisfied, flip to enforcement mode. The agent is now bounded.
 6. **Iterate** — As you add new tools or domains, add corresponding policies before granting access.

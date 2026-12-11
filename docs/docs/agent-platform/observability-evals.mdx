@@ -2,7 +2,7 @@
 title: Observability & Evaluations
 sidebar_label: Observability & Evaluations
 sidebar_position: 5
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -61,11 +61,13 @@ Automatically assess agent behavior against defined quality, safety, and perform
 
 **Service:** AgentCore Evaluations
 
+Built-in evaluators use the ID format `Builtin.<Name>`, described in the [built-in evaluators overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html). The IDs below are examples. To list the evaluators available in your Region, run `aws bedrock-agentcore-control list-evaluators` ([List evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html)).
+
 <div className="fancy-table">
 
 | Dimension       | What's Measured                                          | Example Metrics                                          |
 | --------------- | -------------------------------------------------------- | -------------------------------------------------------- |
-| **Quality**     | Response accuracy, relevance, completeness, groundedness | [`Builtin.Faithfulness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), `Builtin.ResponseRelevance`, `Builtin.Correctness`, `Builtin.GoalSuccessRate` |
+| **Quality**     | Response accuracy, relevance, completeness, groundedness | [`Builtin.Faithfulness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html), `Builtin.ResponseRelevance`, `Builtin.Correctness`, `Builtin.GoalSuccessRate` |
 | **Safety**      | Guardrail compliance, content policy adherence           | `Builtin.Harmfulness`, PII leak rate, topic violation count |
 | **Performance** | Latency, throughput, token efficiency                    | P95 latency, tokens per task, `Builtin.ToolSelectionAccuracy`, tool call efficiency |
 | **Cost**        | Token consumption, compute cost, tool invocation cost    | Cost per conversation, cost per task completion          |
@@ -141,7 +143,7 @@ A full evaluation framework measures agents across five dimensions:
 
 | Dimension       | Batch                  | On-Demand             | Online             | Example Evaluators                       |
 | --------------- | ---------------------- | --------------------- | ------------------ | ---------------------------------------- |
-| **Quality**     | ✅ Regression test      | ✅ A/B comparison      | ✅ Sampling         | [`Builtin.Faithfulness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), `Builtin.ResponseRelevance`, `Builtin.Correctness` |
+| **Quality**     | ✅ Regression test      | ✅ A/B comparison      | ✅ Sampling         | [`Builtin.Faithfulness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html), `Builtin.ResponseRelevance`, `Builtin.Correctness` |
 | **Safety**      | ✅ Adversarial inputs   | ✅ Red team results    | ✅ Guardrail events | `Builtin.Harmfulness`, PII detection, topic violations |
 | **Performance** | ✅ Latency benchmarks   | ✅ Load testing        | ✅ P95/P99 tracking | End-to-end latency, token efficiency     |
 | **Cost**        | ✅ Cost projection      | ✅ Budget analysis     | ✅ Spend tracking   | Cost per task, cost vs. quality tradeoff |
@@ -157,7 +159,7 @@ Start with **Quality** and **Safety** evaluations. Add Performance, Cost, and Op
 
 ## Further Reading
 
-- [AgentCore Evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) — complete list of `Builtin.*` evaluator IDs with descriptions
+- [Built-in evaluator prompt templates](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html) — name, level and prompt template for each LLM-judged built-in evaluator; `aws bedrock-agentcore-control list-evaluators` lists the IDs available in your Region
 - [How Evaluations Work](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html) — offline, on-demand, and online evaluation modes
 - [Configure Observability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html) — setting up OTLP traces, metrics, and logs
 - [Well-Architected Agentic AI Lens — AgentOps pillar](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentops06.html) — operational excellence guidance for agentic workloads

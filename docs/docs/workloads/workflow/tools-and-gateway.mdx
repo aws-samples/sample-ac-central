@@ -2,7 +2,7 @@
 title: Tools & Gateway
 sidebar_label: Tools & Gateway
 sidebar_position: 5
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -102,7 +102,7 @@ The [Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gate
 
 The Gateway separates the two directions of [authentication](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html), which matters for autonomous agents that run without a human in the loop:
 
-- **Inbound (agent → gateway):** use **IAM (SigV4)** so the agent calls as a service identity. OAuth (JWT) is also supported; `authenticate-only` validates the token but defers authorization to the target.
+- **Inbound (agent → gateway):** use **IAM (SigV4)** so the agent calls as a service identity. OAuth (JWT) is also supported; `authenticate-only` validates the token but defers authorization to the target. The inbound choice also sets the Cedar principal type: with an `AWS_IAM` gateway the principal is `AgentCore::IamEntity` (matched on `principal.id`, no tags), and with an OAuth gateway it is `AgentCore::OAuthUser`. See the [Bounded Autonomy examples](/docs/workloads/workflow/bounded-autonomy#principal-type-follows-the-gateways-inbound-authorization).
 - **Outbound (gateway → backend):** Lambda and Smithy targets use the gateway's execution role; OpenAPI and MCP-server targets use an **AgentCore credential provider** (API key, OAuth, or SigV4), so credentials for Jira, ServiceNow, or internal APIs stay in the gateway rather than the agent.
 
 ---

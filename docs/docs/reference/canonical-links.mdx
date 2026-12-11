@@ -2,7 +2,7 @@
 title: Canonical Links Reference
 sidebar_label: Canonical Links
 sidebar_position: 10
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 # Canonical Links Reference
@@ -168,7 +168,13 @@ A consolidated index of authoritative external links used throughout this site. 
 |---|---|---|
 | Configure observability | [observability-configure.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html) | CloudWatch traces, spans, metrics for agents |
 | Evaluations overview | [how-it-works-evaluations.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html) | Offline and online evaluation of agent quality |
-| Evaluators (built-in and custom) | [evaluators.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) | Built-in evaluator catalog (`Builtin.Helpfulness`, `Builtin.GoalSuccessRate`, trajectory match family) and custom evaluators |
+| Evaluators overview | [evaluators.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) | Overview of the three evaluator kinds: built-in, third-party and custom. It lists no evaluator IDs |
+| Built-in evaluators | [built-in-evaluators-overview.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) | What built-in evaluators are, the `Builtin.<Name>` ID format (for example `Builtin.Helpfulness`), and that their configuration cannot be modified |
+| Built-in evaluator names and levels | [prompt-templates-builtin.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html) | Name, level (session, trace or tool) and prompt template for the LLM-judged built-in evaluators, such as `Builtin.GoalSuccessRate` |
+| Ground truth and trajectory evaluators | [ground-truth-evaluations.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html) | Ground truth fields, plus the level and matching rule for `Builtin.Correctness`, `Builtin.GoalSuccessRate` and the trajectory match family |
+| Third-party evaluators | [third-party-evaluators.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/third-party-evaluators.html) | DeepEval and AutoEval evaluators, IDs in the form `ThirdParty.<Provider>.<Metric>` |
+| Custom evaluators | [custom-evaluators.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/custom-evaluators.html) | Creating LLM-as-a-judge, code-based and derived evaluators |
+| List evaluators | [list-evaluators.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html) and [third-party-evaluators.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/third-party-evaluators.html) | `ListEvaluators` API and `aws bedrock-agentcore-control list-evaluators`: the built-in and custom evaluators in your account and Region (list-evaluators.html). Third-party evaluators in the response are described under "Discover available evaluators" (third-party-evaluators.html) |
 | On-demand evaluation (CLI + SDK) | [getting-started-on-demand.html](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html) | `agentcore eval ondemand evaluate` for historical sessions, `agentcore eval ondemand simulate` for datasets, the `bedrock_agentcore_starter_toolkit` Evaluation SDK, and the boto3 Evaluate API |
 
 </div>

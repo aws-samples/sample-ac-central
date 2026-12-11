@@ -2,7 +2,7 @@
 title: Evaluations
 sidebar_label: Evaluations
 sidebar_position: 3
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -72,7 +72,7 @@ Common approaches:
 - **LLM-as-judge**: use a separate, powerful model to score the agent's output against a rubric. Scalable but introduces the judge model's own biases.
 - **Tool call trajectory matching**: verify that the sequence of tool calls the agent made matches an expected trajectory. Useful for tasks where the process (not just the final output) matters.
 
-AgentCore Evaluations includes built-in evaluators for correctness and trajectory matching. The [evaluator catalog](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) lists all available evaluators with their configuration options. Key built-in evaluators include [`Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), [`Builtin.GoalSuccessRate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html), and [`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html).
+AgentCore Evaluations includes built-in evaluators for correctness and trajectory matching. The [built-in evaluators overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) explains the `Builtin.<Name>` ID format, and the [built-in evaluator prompt templates](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html) document the name and level of each LLM-judged built-in evaluator. [Ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html) covers the trajectory evaluators and the ground truth fields. To see the evaluators available in your Region, run `aws bedrock-agentcore-control list-evaluators` ([List evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html)). Key built-in evaluators include `Builtin.Correctness`, `Builtin.GoalSuccessRate`, and `Builtin.TrajectoryInOrderMatch`.
 
 ### Safety
 
@@ -94,7 +94,7 @@ For agents that call tools as a core part of their function, tool-call accuracy 
 
 Poor tool-call accuracy is often a prompt engineering issue, a model capability issue, or a tool definition issue. Evaluation data can distinguish between these root causes.
 
-AgentCore Evaluations provides [`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) and related trajectory evaluators for measuring tool-call accuracy against expected sequences.
+AgentCore Evaluations provides [`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html#gt-trajectory-matching) and related trajectory evaluators for measuring tool-call accuracy against expected sequences.
 
 ### Latency
 
@@ -180,7 +180,8 @@ This is the mechanism by which the evaluation program improves over time: produc
 
 ## Further Reading
 
-- [AgentCore Evaluators Catalog](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)
+- [AgentCore Evaluators overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) (built-in, third-party and custom evaluators)
+- [Built-in evaluator prompt templates](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html)
 - [How AgentCore Evaluations Work](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html)
 - [Getting Started with On-Demand Evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html)
 - [AgentCore Observability Configuration](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)
