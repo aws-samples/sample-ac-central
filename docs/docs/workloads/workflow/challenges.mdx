@@ -2,7 +2,7 @@
 title: Production Challenges
 sidebar_label: Production Challenges
 sidebar_position: 9
-last_verified: 2026-07-24
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -219,8 +219,8 @@ Traditional accuracy metrics — does the response look correct? — are insuffi
 
 | Metric | What It Measures |
 |--------|-----------------|
-| **[`Builtin.GoalSuccessRate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)** | Did the agent achieve the stated objective? |
-| **[`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) / [`Builtin.TrajectoryAnyOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) / [`Builtin.TrajectoryExactOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)** | Did actual tool calls match the expected pattern? |
+| **[`Builtin.GoalSuccessRate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)** | Did the agent achieve the stated objective? |
+| **[`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html) / [`Builtin.TrajectoryAnyOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html) / [`Builtin.TrajectoryExactOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)** | Did actual tool calls match the expected pattern? |
 | **Tool call success rate** | What fraction of tool invocations succeeded? |
 | **Escalation rate** | How often did the agent need human intervention? |
 | **DLQ volume** | How many events ended up in dead-letter queues? |

@@ -2,7 +2,7 @@
 title: "Quick Start: Workflow Agent"
 sidebar_label: Quick Start
 sidebar_position: 2
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -102,7 +102,11 @@ Events may be delivered more than once. Protect your workflow with:
 
 ### Policy Gates and Cedar Authorization
 
-Cedar policies control which actions an agent can execute and under what conditions. The example below uses the documented Cedar entity types — `AgentCore::OAuthUser` or IAM principal as the principal, `AgentCore::Action::"Gateway___tool_name"` for actions, and `AgentCore::Gateway::"arn:..."` for the resource. This is illustrative; adapt entity types and ARNs to your deployment.
+Cedar policies control which actions an agent can execute and under what conditions. The examples below use the documented Cedar entity types — `AgentCore::OAuthUser` as the principal, `AgentCore::Action::"Gateway___tool_name"` for actions, and `AgentCore::Gateway::"arn:..."` for the resource. They are illustrative; adapt entity types and ARNs to your deployment.
+
+:::note Principal type follows the gateway's inbound authorization
+`AgentCore::OAuthUser` matches callers on a gateway that uses OAuth (JWT) inbound authorization. On a gateway that uses `AWS_IAM` (SigV4), the principal is `AgentCore::IamEntity`, which has no tags and carries the caller's IAM ARN in `principal.id`. See [policy scope](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-scope.html#policy-principal) and the [IamEntity variant in Bounded Autonomy](/docs/workloads/workflow/bounded-autonomy#principal-type-follows-the-gateways-inbound-authorization).
+:::
 
 ```cedar
 // Allow the triage agent to create escalation tickets
@@ -125,6 +129,19 @@ permit(
   resource == AgentCore::Gateway::"arn:aws:bedrock-agentcore:us-east-1:123456789012:gateway/incident-gateway"
 ) when {
   context.input.incident_severity in ["MEDIUM", "HIGH"]
+};
+```
+
+The same escalation rule for an `AWS_IAM` gateway matches the calling role as the principal entity instead. The entity ID is `arn:aws:sts::<account-id>:assumed-role/<role-name>`, and `principal ==` matches one role exactly ([principal entity format](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-conditions.html#policy-iam-principal-format)):
+
+```cedar
+permit(
+  principal == AgentCore::IamEntity::"arn:aws:sts::123456789012:assumed-role/triage-agent",
+  action == AgentCore::Action::"Gateway___create_escalation_ticket",
+  resource == AgentCore::Gateway::"arn:aws:bedrock-agentcore:us-east-1:123456789012:gateway/incident-gateway"
+) when {
+  context.input.incident_severity == "HIGH" &&
+  context.input.has_enrichment_data == true
 };
 ```
 

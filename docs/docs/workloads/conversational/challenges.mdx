@@ -2,7 +2,7 @@
 title: Production Challenges
 sidebar_label: Production Challenges
 sidebar_position: 6
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -100,7 +100,7 @@ Conversational agents act on behalf of a specific user. If the agent's permissio
 **What to do:**
 - Apply least-privilege to the agent's IAM role — only the permissions the specific agent task requires, not a blanket role shared across agent types; align tool permissions with [Strands: Operating in Production](https://strandsagents.com/docs/user-guide/sdk/deploy/operating-agents-in-production/)
 - Tools must enforce authorization at the user level, not just trust that the calling agent is authorized; pass and validate the user's JWT/OAuth claims downstream
-- Use AgentCore's [policy authorization flow](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) — Cedar evaluates the user's `OAuthUser` principal, not the agent's service identity
+- Use AgentCore's [policy authorization flow](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) — on a gateway with OAuth inbound authorization, Cedar evaluates the user's `OAuthUser` principal, not the agent's service identity. A gateway that uses `AWS_IAM` authorization has an `IamEntity` principal instead (matched on `principal.id`, no tags), and the Preview `originIdentity` attribute can carry the identity of the user or workload the request originates from, such as the agent. See [policy scope](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-scope.html#policy-principal-origin-identity)
 - Never use fallback or default identities in production; require verified identity before accessing durable state
 - Audit system prompt claims against actual permissions — if the model is told it has admin authority, ensure the underlying permissions actually restrict it
 - See [IAM Identity-Based Policy Examples for AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/security_iam_id-based-policy-examples.html)
@@ -189,7 +189,7 @@ Conversational agents that work well at launch can degrade silently. Model updat
 
 **What to do:**
 - **Pre-deployment:** Run deterministic test suites (unit tests, tool-call schema validation) and adversarial test suites (prompt injection, role confusion, context manipulation) as part of CI. Benchmark on labeled multi-turn scenarios. Use LLM-as-judge evaluation as one additional signal for response quality where ground truth is unavailable, not a replacement for deterministic checks.
-- **Post-deployment:** Log all prompts, tool calls, and responses (with PII controls applied); monitor guardrail metrics (blocking and masking rates) for trend changes; track [`Builtin.GoalSuccessRate`, `Builtin.Helpfulness`, and `Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) alongside operational metrics; collect explicit user feedback
+- **Post-deployment:** Log all prompts, tool calls, and responses (with PII controls applied); monitor guardrail metrics (blocking and masking rates) for trend changes; track [`Builtin.GoalSuccessRate`, `Builtin.Helpfulness`, and `Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html) alongside operational metrics; collect explicit user feedback
 - Set up alerts on anomalies: unusual tool invocation patterns, spikes in error rates, sudden changes in guardrail blocking rates
 - Schedule periodic red-teaming by humans with domain expertise — automated tests don't find everything
 - See the [Well-Architected Agentic AI Lens](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentic-ai-lens.html) for testing frameworks and [AWS Prescriptive Guidance: Input Validation Best Practices for Agentic AI](https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-security/best-practices-input-validation.html) for validation guidance
