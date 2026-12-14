@@ -2,7 +2,7 @@
 title: Source Control
 sidebar_label: Source Control
 sidebar_position: 5
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -85,8 +85,28 @@ if __name__ == "__main__":
     app.run()
 ```
 
+:::info Versions
+The Python sample above was run unchanged with Python 3.12 and Amazon Bedrock, against a stand-in MCP server on the loopback interface, with **Strands Agents SDK** `1.69.0`, **bedrock-agentcore** `1.30.0` and **mcp** `1.30.0`. The agent called a tool and streamed the response. Not tested: a real GitHub Gateway target, semantic search, and the GitHub tools listed after the sample. For Gateway setup, see the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> and the [Gateway developer guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html).
+:::
+
 :::info Dependencies and setup
-This sample requires the `mcp` package: add `mcp>=1.9.0` to your `pyproject.toml`. The `AGENTCORE_GATEWAY_URL` environment variable is injected automatically when your runtime has a Gateway configured. To add a Gateway: `agentcore add gateway --name GitHubGateway --enable-semantic-search`, then add targets with `agentcore add gateway-target`. See the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> for the full setup.
+The sample needs the `mcp` package. Pin these exact versions in your `pyproject.toml`:
+
+```toml
+dependencies = [
+  "strands-agents==1.69.0",
+  "bedrock-agentcore[strands-agents]==1.30.0",
+  "mcp==1.30.0",
+]
+```
+
+The `[strands-agents]` extra of `bedrock-agentcore` 1.30.0 keeps `mcp` below 2.0.0 (it requires `mcp>=1.23.0,<2.0.0`), and the explicit `mcp` pin makes the version visible. Do not use an open range such as `mcp>=1.9.0`: Strands Agents SDK 1.69.0 requires `mcp>=1.23.0,<2.4`, so no 1.9.x release installs with it, and an unconstrained install resolves `mcp` 2.3.0, where the import in the sample fails (see the note below).
+
+The `AGENTCORE_GATEWAY_URL` environment variable is injected automatically when your runtime has a Gateway configured. To add a Gateway: `agentcore add gateway --name GitHubGateway --enable-semantic-search`, then add targets with `agentcore add gateway-target`. See the <Link to="/docs/tutorials/connect-gateway-tool">Connect Gateway Tool tutorial</Link> for the full setup.
+:::
+
+:::note mcp 2.x import rename
+`mcp` 2.x no longer provides `streamablehttp_client` in `mcp.client.streamable_http`, so the import in the sample raises `ImportError` there. In testing, `mcp` 2.3.0 with Strands Agents SDK 1.69.0 worked after one change: replace the import with `from mcp.client.streamable_http import streamable_http_client`, and call `streamable_http_client(GATEWAY_URL)` instead of `streamablehttp_client(GATEWAY_URL)` in the `MCPClient` lambda. The sample as shown uses the name that matches the pinned `mcp` `1.30.0`.
 :::
 
 The Gateway aggregates GitHub tools into a single MCP endpoint with semantic search. Tools are prefixed by target name (e.g., `GitHubMCP___create_pull_request`). Typical tools exposed: `get_issue`, `list_issue_comments`, `comment_on_issue`, `get_file`, `list_files`, `create_branch`, `put_file`, `create_pull_request`, and `merge_pull_request`.
