@@ -2,7 +2,7 @@
 title: Releases and Rollback
 sidebar_label: Releases and Rollback
 sidebar_position: 5
-last_verified: 2026-12-10
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -27,10 +27,10 @@ The following diagram shows the lifecycle of an agent version from initial devel
 stateDiagram-v2
     [*] --> Development : New version created
 
-    Development --> OfflineEval : Commit to CI
+    Development --> PreReleaseEval : Commit to CI
 
-    OfflineEval --> Staged : Eval gates pass
-    OfflineEval --> Development : Eval gates fail — fix and retry
+    PreReleaseEval --> Staged : Eval gates pass
+    PreReleaseEval --> Development : Eval gates fail, fix and retry
 
     Staged --> Production : Online evals healthy,\nstaged metrics pass
     Staged --> Rollback : Score drops or\nerror rate spike
@@ -47,7 +47,7 @@ stateDiagram-v2
     Retired --> [*]
 ```
 
-The diagram above describes seven states in an agent version's life. Development and OfflineEval happen before any real traffic. Staged is the controlled rollout phase with limited production traffic. Production is full rollout under continuous monitoring. Rollback reroutes traffic to a previous stable version. Deprecated marks a version as superseded. Retired means the version is decommissioned and its resources cleaned up.
+The diagram above describes seven states in an agent version's life. Development and PreReleaseEval happen before any real traffic. PreReleaseEval is a customer-built pattern: an on-demand or batch evaluation run from CI (see [Evaluations](./evaluations#evaluating-before-release)). The "online evals" in the Staged and Production states are online evaluation. Staged is the controlled rollout phase with limited production traffic. Production is full rollout under continuous monitoring. Rollback reroutes traffic to a previous stable version. Deprecated marks a version as superseded. Retired means the version is decommissioned and its resources cleaned up.
 
 ---
 
@@ -190,7 +190,7 @@ Define rollback triggers before deploying to production. Triggers fall into thre
 
 **Hold and investigate (consider rollback):**
 - Online evaluation correctness score drops more than 10% from the baseline established at release.
-- Tool-call accuracy drops below the threshold that was required to pass offline evaluation.
+- Tool-call accuracy drops below the threshold that was required to pass the pre-release evaluation.
 - p99 latency exceeds 2x the SLA.
 - Cost per invocation increases more than 2x over the previous version's baseline.
 
@@ -212,7 +212,7 @@ Define rollback triggers before deploying to production. Triggers fall into thre
 
 After a rollback, the bad version should not be re-released until:
 - The root cause is identified and documented.
-- A fix is implemented and verified in offline evaluation.
+- A fix is implemented and verified in a pre-release evaluation (on-demand or batch).
 - The evaluation dataset is extended with a regression case that would have caught this failure.
 - The release pipeline is re-run from the beginning for the fixed version.
 

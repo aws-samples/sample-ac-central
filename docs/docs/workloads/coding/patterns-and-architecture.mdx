@@ -2,6 +2,7 @@
 title: Patterns & Architecture
 sidebar_label: Patterns & Architecture
 sidebar_position: 8
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -190,7 +191,7 @@ if exit_code == 0:
 1. **Define your trigger**: Identify the event that starts the coding task (PR, ticket, schedule, CI failure).
 2. **Build your sandbox**: Configure session storage, install your toolchain in a container, wire file and shell tools.
 3. **Implement the agent**: Write the system prompt, connect tools, define the Plan → Generate → Validate loop.
-4. **Add evaluations**: Set up trajectory checks (100%, zero cost) and LLM-judged quality (sampled).
+4. **Add evaluations**: Set up trajectory checks (programmatic, no LLM calls, so zero token usage, though each evaluator is still one orchestration task per the [pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/)) on sessions that have an expected tool sequence, and LLM-judged quality on a sample of live traffic.
 5. **Deploy and monitor**: Push to AgentCore Runtime. Monitor tool usage and goal success via CloudWatch.
 
 ---

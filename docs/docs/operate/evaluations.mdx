@@ -2,7 +2,7 @@
 title: Evaluations
 sidebar_label: Evaluations
 sidebar_position: 3
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -15,32 +15,43 @@ This page is for teams setting up continuous evaluation for production agents. I
 
 Evaluations are how you measure whether your agent is doing the right thing, correctly, and safely, across the range of inputs it encounters in production. Guardrails and policies set the boundaries of permitted behavior; evaluations tell you whether the agent is meeting quality and safety standards within those boundaries.
 
-This page covers offline vs. online evaluations, what to measure, how to gate releases on evaluation results, and how to link evaluations to rollback triggers. Where AgentCore Evaluations is the relevant managed service, it is noted as such. General guidance is labeled accordingly.
+This page covers the three AgentCore Evaluations types, which this page also calls modes (online, on-demand and batch), how to evaluate a candidate version before release, what to measure, how to gate releases on evaluation results, and how to link evaluations to rollback triggers. Where AgentCore Evaluations is the relevant managed service, it is noted as such. General guidance is labeled accordingly.
 
 For the full AgentCore Evaluations service documentation, see [How Evaluations Work](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html).
 
 ---
 
-## Offline vs. Online Evaluations
+## Evaluation Modes
 
-Evaluations run in two modes that serve different purposes. Both are necessary; neither is sufficient alone.
+**Status: AgentCore-native.** AgentCore Evaluations defines three evaluation types: online, on-demand and batch. They differ in how sessions are selected and when scoring runs. The service has no "offline" type. "Offline" is a name teams use for a pattern, covered in [Evaluating Before Release](#evaluating-before-release) below. See [evaluation types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html) for the service definitions.
 
 <div className="fancy-table">
 
-| | Offline Evaluation | Online Evaluation |
-|---|---|---|
-| **When it runs** | Before deployment, in CI/CD | Continuously in production on live traffic |
-| **Data source** | Curated ground-truth dataset | Sampled real requests |
-| **Primary purpose** | Gate releases; catch regressions before they reach users | Detect quality drift and emerging failure modes |
-| **Cost** | Proportional to dataset size and model calls | Proportional to sampling rate and production traffic |
-| **Latency impact** | None on production traffic | None on main request path if async |
-| **Limitations** | Only as good as the ground-truth dataset | Noisy; requires statistical significance before acting |
+| | Online | On-demand | Batch |
+|---|---|---|---|
+| **What it does** | Continuous monitoring of deployed agents on live traffic | Scores only the span or trace IDs you pass in | One asynchronous job over many sessions from a CloudWatch Logs location |
+| **How sessions are chosen** | Percentage sampling (for example 10%) and conditional filters | You pick the spans or traces | The service discovers sessions and collects spans |
+| **Ground truth** ([comparison table](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/batch-evaluations.html#batch-evaluations-comparison)) | Not supported | Supported ([ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)) | Supported through session metadata: expected responses, assertions, expected tool trajectories |
+| **Results** | Dashboards, trends, low-scoring session investigation | Detailed results for the spans you submitted | Per-evaluator averages and session counts, plus per-session detail in CloudWatch Logs |
+| **Fits** | Production drift detection | Targeted checks, build-time tests, incident review, validating a fix | Baselines, pre/post comparison, regression runs over a session set |
 
 </div>
 
-### Offline Evaluation
+Online, on-demand and batch evaluations are charged at the same rates. Each evaluator in a job counts as one orchestration task, and built-in evaluators also bill reasoning-model tokens. See the [AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) for current rates.
 
-Offline evaluation runs your agent against a fixed dataset of inputs with known expected outputs or behaviors. The dataset is your specification of what "correct" looks like. A weak dataset produces a passing score that means little; a representative dataset with adversarial cases gives you a meaningful quality gate.
+### Evaluating Before Release
+
+**Status: Customer-built pattern, built on AgentCore-native on-demand and batch evaluation.**
+
+Many teams call this "offline evaluation": run the agent against a fixed dataset of inputs with known expected outputs or behaviors before a release, and compare the scores with thresholds. The dataset is your specification of what "correct" looks like. A weak dataset produces a passing score that means little; a representative dataset with adversarial cases gives you a meaningful quality gate.
+
+Map the pattern to a service mode by how you collect the sessions:
+
+- **On-demand** when your CI job runs the agent, collects the spans or trace IDs, and scores those. This fits build-time testing and quick checks on a single change.
+- **Batch** when you score a set of sessions as one job and want per-evaluator averages and session counts to compare with a baseline or a previous version. This fits regression runs and pre/post comparison.
+- **Batch dataset evaluation** when you want the service to run the fixed dataset for you. You pass a published dataset version and a Runtime endpoint, and the service invokes the agent for each scenario and scores the resulting sessions. It supports Runtime endpoints that use the HTTP protocol and IAM inbound authorization. See [run a dataset evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/batch-evaluations-dataset.html).
+
+Online evaluation monitors deployed agents on live traffic, so it does not replace a pre-release gate.
 
 Building the dataset is the hardest part. Start with:
 
@@ -49,13 +60,15 @@ Building the dataset is the hardest part. Start with:
 3. Adversarial examples: prompt injection attempts, requests for out-of-scope actions, malformed tool inputs.
 4. Regression cases: inputs that have caused failures in earlier versions.
 
-Dataset curation is an ongoing activity. Every production incident should add at least one new regression case to the offline dataset.
+Dataset curation is an ongoing activity. Every production incident should add at least one new regression case to the pre-release dataset.
+
+[Dataset generation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/dataset-generation.html) can seed that dataset from your agent's traces. It writes FIXED scenarios (recorded user turns) or DYNAMIC scenarios (a model-written persona and goal) into the Draft of an existing dataset, and you review, edit and publish them.
 
 ### Online Evaluation
 
-Online evaluation samples a percentage of live production traffic and evaluates those requests asynchronously, after the agent has already responded. The evaluation does not block the response; it runs in a separate process.
+**Status: AgentCore-native.** Online evaluation continuously monitors a deployed agent on live traffic. You configure a percentage sample (for example 10%) and optional conditional filters, and read the results as dashboards and trends, including low-scoring sessions to investigate.
 
-AgentCore Evaluations provides infrastructure for running continuous evaluations against live agent traffic. See [getting started with on-demand evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html) for the current configuration interface and supported evaluators.
+An online evaluation configuration defines which evaluators to apply, which data sources to monitor, and the evaluation parameters. See [online evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/online-evaluations.html) for the configuration steps and supported evaluators. For targeted checks of specific interactions, see [on-demand evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-demand-evaluations.html).
 
 The sampling rate is a cost/coverage trade-off. A 1% sample of high-traffic agents may be enough to detect statistical shifts. A 100% sample of low-traffic agents that make high-stakes decisions may be appropriate. Set the sampling rate based on the cost of a missed quality regression, not on what is cheapest.
 
@@ -112,14 +125,19 @@ Input tokens, output tokens, and the number of reasoning steps all contribute to
 
 ## Evaluation-Gated Releases
 
-An evaluation gate is a step in the CI/CD pipeline that runs offline evaluation against the candidate version and blocks promotion if scores fall below defined thresholds.
+An evaluation gate is a step in the CI/CD pipeline that runs a pre-release evaluation against the candidate version and blocks promotion if scores fall below defined thresholds. The gate uses an on-demand or batch evaluation, not online evaluation.
+
+**Status: Customer-built pattern.** The gate logic (thresholds, blocking, notification) is yours. AgentCore provides the scoring.
+
+- **Use on-demand** when the CI job runs the agent against a small set of inputs and passes the resulting span or trace IDs for scoring. The response is synchronous, so the job can compare scores immediately. It suits a fast per-commit check.
+- **Use batch** when the gate scores a larger set of sessions with ground truth and compares per-evaluator averages with the baseline. Batch is an asynchronous job, so the pipeline starts it, polls until it completes, and then reads the averages and session counts.
 
 ### General Architecture Guidance
 
 A release pipeline with evaluation gates follows this pattern:
 
 1. Build and unit-test the new agent version (prompt, tools, model config, or application code).
-2. Run offline evaluation against the ground-truth dataset. Record scores for all metrics: correctness, safety, tool-call accuracy, latency.
+2. Run an on-demand or batch evaluation against the ground-truth dataset. Record scores for all metrics: correctness, safety, tool-call accuracy, latency.
 3. Compare scores against the thresholds defined for this agent. Thresholds should be versioned alongside the agent so that the standard for passing does not drift silently.
 4. If all scores meet thresholds, promote to the next stage. If any score fails, block the release and notify the responsible team.
 5. In production (controlled rollout or full traffic), run online evaluation in parallel. If online scores diverge from expected ranges, trigger a review.
@@ -154,7 +172,7 @@ Define alert conditions for each evaluation metric:
 |---|---|---|
 | Correctness score | 7-day rolling average drops more than 10% from baseline | Catches gradual quality drift before it becomes a customer-facing problem |
 | Safety score | Any single-day score below the minimum acceptable threshold | Safety regressions require immediate attention |
-| Tool-call precision | Drops below the threshold that was required for release | Indicates a behavioral change that was not caught in offline eval |
+| Tool-call precision | Drops below the threshold that was required for release | Indicates a behavioral change that was not caught by the pre-release evaluation |
 | Error rate | Rises above 3x the baseline rate | Suggests a breakage, not just quality drift |
 
 </div>
@@ -172,9 +190,9 @@ The rollback procedure itself is covered in detail in the [Releases and Rollback
 
 ### Closing the Loop
 
-Evaluation failures should produce regression cases that enter the offline evaluation dataset. An incident that reveals a new failure mode in production means the offline dataset did not cover that case. Add it, re-evaluate, and verify the new version would have caught the regression before it reached production.
+Evaluation failures should produce regression cases that enter the pre-release evaluation dataset. An incident that reveals a new failure mode in production means the pre-release dataset did not cover that case. Add it, re-evaluate, and verify the new version would have caught the regression before it reached production.
 
-This is the mechanism by which the evaluation program improves over time: production incidents make the offline dataset harder to pass, which raises the bar for future releases.
+This is the mechanism by which the evaluation program improves over time: production incidents make the pre-release dataset harder to pass, which raises the bar for future releases.
 
 ---
 
@@ -183,7 +201,11 @@ This is the mechanism by which the evaluation program improves over time: produc
 - [AgentCore Evaluators overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) (built-in, third-party and custom evaluators)
 - [Built-in evaluator prompt templates](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html)
 - [How AgentCore Evaluations Work](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html)
+- [Evaluation types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html) (online, on-demand and batch)
+- [Online evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/online-evaluations.html)
 - [Getting Started with On-Demand Evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html)
+- [Batch evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/batch-evaluations.html)
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)
 - [AgentCore Observability Configuration](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html)
 
 ---

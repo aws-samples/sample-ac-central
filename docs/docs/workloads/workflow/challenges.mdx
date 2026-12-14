@@ -2,7 +2,7 @@
 title: Production Challenges
 sidebar_label: Production Challenges
 sidebar_position: 9
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -231,7 +231,7 @@ Traditional accuracy metrics — does the response look correct? — are insuffi
 **Must-dos:**
 - Define success criteria before deploying, not after. What does "completed correctly" look like for each event type?
 - Run in shadow mode first: agent proposes actions but doesn't execute them. Compare proposals to human baseline before granting execution access.
-- Use trajectory evaluators (programmatic, zero token cost) on 100% of invocations. Reserve LLM-judged evaluators for sampled traffic. See [AGENTOPS06 in the Well-Architected Agentic AI Lens](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentops06.html) and the [Evaluations guide](/docs/workloads/workflow/evaluations) for implementation details.
+- Use trajectory evaluators (programmatic, no LLM calls, zero token usage) on every session that has an expected tool sequence (on-demand or batch evaluation; online evaluation does not support ground truth). Each evaluator is still one orchestration task per the [pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/). Reserve LLM-judged evaluators for sampled traffic. See the [Evaluations guide](/docs/workloads/workflow/evaluations) for implementation details and [AGENTOPS06 in the Well-Architected Agentic AI Lens](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentops06.html) for general evaluation guidance.
 - Track drift over time. Model updates, prompt changes, and new tools can all cause silent regressions.
 - Feed human review decisions back into your evaluation dataset — every approval or rejection is training data.
 

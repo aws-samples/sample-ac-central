@@ -2,7 +2,7 @@
 title: Workflow Agents
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -59,7 +59,7 @@ For a side-by-side comparison with Conversational and Coding patterns, see the [
 | Event-driven fits existing AWS infrastructure          | More complex trigger setup than a simple API endpoint            |
 | LLM reasoning handles edge cases scripts cannot        | Non-deterministic: same event may produce different actions      |
 | Full audit trail for every decision                    | Higher latency than pure rule-based automation                   |
-| Programmatic evaluations at zero token cost            | Evaluation dataset requires curating ground-truth examples       |
+| Trajectory evaluations run without LLM calls           | Evaluation dataset requires curating ground-truth examples       |
 
 </div>
 
