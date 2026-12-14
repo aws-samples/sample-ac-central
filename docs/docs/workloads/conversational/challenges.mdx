@@ -2,7 +2,7 @@
 title: Production Challenges
 sidebar_label: Production Challenges
 sidebar_position: 6
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -140,7 +140,7 @@ Per-turn inference costs add up across a session. A conversational agent that ru
 - RAG retrieval that injects large documents on every turn compounds cost across the session
 - Retry logic and fallback chains multiply inference calls per user message
 - Memory storage, extraction, and indexing add baseline cost at scale
-- Long sessions that stay active but idle still hold runtime resources
+- Long sessions that stay open but idle still accrue some cost: on Runtime v2, CPU is not charged during I/O wait and idle memory is reclaimed after 120 seconds, but the billed period runs until the session terminates ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/))
 
 **What to do:**
 - Set explicit session timeout policies — idle timeouts for sessions that haven't received a message, and hard maximums for total session length

@@ -2,7 +2,7 @@
 title: Cost and Reliability
 sidebar_label: Cost and Reliability
 sidebar_position: 4
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -36,17 +36,23 @@ Key factors that inflate inference costs:
 
 ### Runtime Execution
 
-AgentCore Runtime charges for the compute time your agent uses during invocation: **$0.0895/vCPU-hr** and **$0.00945/GB-hr**. For short-lived workflow agents this is often small. For long-running conversational sessions with many back-and-forth turns, runtime execution time accumulates.
+AgentCore Runtime on the microVM compute type bills CPU and memory per second, based on the CPU and memory your agent consumes, with a 1-second minimum. At the Runtime v2 consumption rates for arm, that is **$0.1276 per vCPU-hour** and **$0.0169 per GB-hour**. x86 and committed-baseline rates differ; see the [AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) for the full table. These are Runtime v2 rates, and v2 is the default platform version for new runtimes ([platform versions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-platform-versions)). Runtime v1 rates are on the pricing page. For short-lived workflow agents this is often small. For long-running conversational sessions with many back-and-forth turns, runtime execution time accumulates.
 
-[Scale-to-zero](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) between invocations means you are not paying for idle compute when no request is in flight, but "scale-to-zero" is not "zero cost." Any persistent infrastructure (memory storage, log retention, database tables, EventBridge rules) continues to incur charges between invocations. See [runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) for idle-timeout and scale-to-zero configuration.
+Two Runtime v2 billing behaviors matter for agents that spend most of a turn waiting. CPU scales to zero while the agent waits on I/O such as an LLM, tool, API or database call, so those waits do not bill CPU. Idle memory is reclaimed automatically after 120 seconds. The billed period runs from the moment the microVM is ready until the session terminates, and it includes system overhead on top of your application's own usage. Runtime Instances are billed differently: they run on AWS-managed EC2 in your account, billed at the EC2 rate plus an AgentCore management fee of 12% of the EC2 On-Demand price (7.8% for G-series families).
+
+[Scale-to-zero](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) reduces idle cost but does not remove it. An idle session that has terminated costs no compute, but the billed period runs until the session terminates, so a session that is idle and still alive stays in it. "Scale-to-zero" is also not "zero cost." Any persistent infrastructure (memory storage, log retention, database tables, EventBridge rules) continues to incur charges between invocations. See [runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) for idle-timeout and scale-to-zero configuration.
 
 ### Memory Storage and Extraction
 
 AgentCore [Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html) persists session context and long-term memories across invocations. Costs have several components:
 
-- **Short-term (event) storage**: **$0.25 per 1,000 events**
-- **Long-term storage (built-in)**: **$0.75 per 1,000 records/month**
-- **Memory retrieval**: **$0.50 per 1,000 retrievals**
+- **Short-term ingestion**: **$1.00 per GB ingested**
+- **Short-term retrieval**: **$0.20 per GB retrieved**
+- **Short-term storage**: **$0.10 per GB-month**
+- **Long-term storage (built-in strategies)**: **$0.75 per 1,000 records/month**
+- **Long-term retrieval**: **$0.50 per 1,000 retrievals**
+
+Short-term events are billed at a 12 KB minimum and 64 KB maximum per event, for both ingestion and retrieval, so many small events cost more than their payload size suggests. See the [pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) for override and self-managed long-term strategy rates.
 
 For agents with many users or long-lived sessions, memory costs can become significant. Set retention policies and archive or delete stale memories on a schedule.
 
@@ -140,7 +146,7 @@ This estimate will not be exact, but it surfaces order-of-magnitude surprises be
 
 ## Scale-to-Zero Is Not Zero Cost
 
-AgentCore's event-driven execution model [scales to zero](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) between invocations: there is no always-on compute running when the agent is idle. This is a significant advantage for cost efficiency compared to a traditionally provisioned service.
+AgentCore's event-driven execution model [scales to zero](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html) between invocations: once an idle session terminates, no compute runs for it. Until then, the billed period continues, with CPU not charged during I/O wait and idle memory reclaimed after 120 seconds on Runtime v2. This reduces idle cost compared to a traditionally provisioned service.
 
 Configure the idle-timeout and scale-to-zero behavior in the [runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) to match your latency budget and traffic pattern.
 
@@ -150,7 +156,7 @@ However, "scale-to-zero compute" is not "zero cost." The following costs persist
 
 | Resource | Ongoing cost even at zero invocations |
 |---|---|
-| AgentCore Memory storage | Stored memories and session context incur storage charges ($0.75/1k records/month long-term; $0.25/1k events short-term) |
+| AgentCore Memory storage | Stored memories and session context incur storage charges ($0.75/1k records/month long-term with built-in strategies; $0.10/GB-month short-term) |
 | CloudWatch log group retention | Logs already ingested continue to incur storage charges |
 | Secrets Manager secrets | Per-secret monthly charge regardless of access frequency |
 | EventBridge rules (for workflow agents) | Rule evaluation charges apply when events are processed |

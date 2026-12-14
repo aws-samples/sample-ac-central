@@ -134,7 +134,7 @@ Every conversational agent navigates a three-way tradeoff:
 
 Practical techniques to manage this triangle:
 
-- Use [scale-to-zero](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) to eliminate idle costs
+- Use [scale-to-zero](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) to reduce idle costs
 - Route simple queries to smaller/faster models; escalate complex ones to larger models
 - Apply context window strategies (summarization, truncation) to keep costs predictable without losing conversational coherence
 - Use [AgentCore Evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html) to measure quality over time, catching regressions before they reach users

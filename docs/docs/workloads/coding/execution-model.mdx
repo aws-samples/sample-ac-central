@@ -2,6 +2,7 @@
 title: Execution Model
 sidebar_label: Execution Model
 sidebar_position: 3
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -48,7 +49,7 @@ Unlike workflow agents that run a single pass (Trigger → Act → Emit), coding
 
 ## Long-Running Sessions
 
-AgentCore Runtime sessions support up to **8 hours** of continuous execution. For tasks that need to run longer, require a GPU, or need persistent disk beyond the micro-VM's ephemeral storage, AgentCore Runtime Instances provide AWS-managed EC2 compute in your account with support for multi-day sessions. Key behaviors for standard micro-VM sessions:
+AgentCore Runtime microVM sessions support up to **8 hours** of continuous execution. For tasks that need to run longer, require a GPU, or need persistent disk beyond the micro-VM's ephemeral storage, AgentCore Runtime Instances provide AWS-managed EC2 compute in your account with sessions up to **14 days** (see the [quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html)). Instances bill the EC2 instance plus an AgentCore management fee of 12% of the EC2 On-Demand price (7.8% for G-series families); see [pricing](https://aws.amazon.com/bedrock/agentcore/pricing/). Key behaviors for standard micro-VM sessions:
 
 - **Session storage persists across stop/resume** (Public Preview): the microVM may terminate on idle, but `/mnt/workspace` remounts instantly when the session resumes
 - **Idle timeout is configurable**: default 15 minutes; set higher for coding tasks that pause between LLM calls
@@ -61,7 +62,7 @@ AgentCore Runtime sessions support up to **8 hours** of continuous execution. Fo
 The runtime tracks two independent timers:
 
 - **`idleRuntimeSessionTimeout`**: kills the session after this many seconds of *apparent* inactivity (no open request, no async task registered). This is the one most coding agents hit.
-- **`maxLifetime`**: hard cap on total session duration. Once elapsed, the session is terminated regardless of activity.
+- **`maxLifetime`**: hard cap on total session duration. Once elapsed, the session is terminated regardless of activity. The maximum is 8 hours on microVMs and 14 days on Instances.
 
 If your entrypoint **blocks** until work is complete (like the quickstart's `result = agent(prompt); return {...}`), the request itself keeps the session active. No async task registration is needed, the runtime sees an open request and never starts the idle countdown.
 
@@ -170,6 +171,8 @@ To retrieve results after the task completes: write output to session storage (`
 | CI-triggered test gen | 5 min  | 30 min       | Short task, fast teardown to save cost        |
 
 </div>
+
+These values assume microVM sessions, where both settings are capped at 8 hours. On Instances, the maximum is 14 days.
 
 ---
 

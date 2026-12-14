@@ -2,7 +2,7 @@
 title: Session Management & Streaming
 sidebar_label: Session Management
 sidebar_position: 4
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -24,10 +24,10 @@ Conversational agents need stateful, long-lived sessions, not the request/respon
 | Capability          | What AgentCore Provides                                                              |
 |---------------------|--------------------------------------------------------------------------------------|
 | Session isolation   | Each session runs in a [dedicated microVM](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html). No shared state between users.             |
-| Session duration    | Compute lifecycle lasts up to 8 hours. Long enough for complex multi-step workflows. |
+| Session duration    | Compute lifecycle lasts up to 8 hours on microVMs (up to 14 days on Instances). Long enough for complex multi-step workflows. |
 | Session persistence | Durable state stored in AgentCore Memory survives client disconnects. In-flight microVM state does not persist across a cold restart. |
 | Session ID tracking | Pass a `runtimeSessionId` on each invoke. Same ID = same conversation.               |
-| Scale-to-zero       | Idle sessions terminate ([default 15 min](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html)). You pay only for active time.              |
+| Scale-to-zero       | Idle sessions terminate ([default 15 min](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html)). On Runtime v2, CPU is not charged during I/O wait and idle memory is reclaimed after 120 seconds ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)).              |
 
 </div>
 

@@ -2,6 +2,7 @@
 title: Memory & Context
 sidebar_label: Memory & Context
 sidebar_position: 6
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -129,7 +130,13 @@ if __name__ == "__main__":
 ```
 
 :::info Prerequisites
-This sample requires a Memory resource. Create one with `agentcore add memory --name AgentMemory --strategies SEMANTIC --expiry 90`, then deploy with `agentcore deploy`. The `BEDROCK_AGENTCORE_MEMORY_ID` environment variable is injected automatically at runtime. See the <Link to="/docs/tutorials/add-memory">Add Memory tutorial</Link> for the full walkthrough.
+This sample requires a Memory resource. Create one with `agentcore add memory --name AgentMemory --strategies SEMANTIC --event-expiry-duration 90`, then deploy with `agentcore deploy`. `--event-expiry-duration` sets how long raw events are kept, in days (3 to 365, default 30, per [Create an AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html); the CLI 1.6.0 help shows the same range and default). It does not expire the long-term records that the SEMANTIC strategy extracts. Those records do not expire by default. To expire them, set `recordExpiryDurationDays` (minimum 31) in a strategy's `recordExpirySpecification`, as described in [Set a time-to-live for long-term memory records](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-record-ttl.html). The `BEDROCK_AGENTCORE_MEMORY_ID` environment variable is injected automatically at runtime. See the <Link to="/docs/tutorials/add-memory">Add Memory tutorial</Link> for the full walkthrough.
+:::
+
+:::info Verified with
+Ran: AgentCore CLI 1.6.0 rejected `agentcore add memory --expiry 90` with "unknown option".
+
+Not run: `--event-expiry-duration`. The flag name comes from the CLI 1.6.0 help. The 3 to 365 range and the default of 30 come from that help and from the developer guide page above. None of this comes from a deployed run.
 :::
 
 With this configuration, every task on the same repository recalls prior lessons: "Last time we touched the auth module, tests in `tests/integration/` broke due to circular imports."

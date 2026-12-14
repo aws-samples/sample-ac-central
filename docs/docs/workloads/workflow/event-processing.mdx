@@ -2,7 +2,7 @@
 title: Event Processing
 sidebar_label: Event Processing
 sidebar_position: 3
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -22,13 +22,13 @@ Workflow agents process events asynchronously. An event source delivers a trigge
 <div className="tile-grid">
   <div className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--runtime" aria-hidden="true" /><h3>Event-Driven Execution</h3></div>
-    <p>Agents react to real-world events: tickets filed, alerts triggered, documents uploaded, schedules fired. EventBridge, SNS, SQS, and S3 all serve as trigger sources. The agent wakes, reasons, acts, and goes back to sleep. No idle compute, no polling loops.</p>
+    <p>Agents react to real-world events: tickets filed, alerts triggered, documents uploaded, schedules fired. EventBridge, SNS, SQS, and S3 all serve as trigger sources. The agent wakes, reasons, acts, and goes back to sleep. No polling loops and no always-on server to run.</p>
     <span className="service-tag tag--runtime">Runtime</span>
   </div>
 
   <div className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--cost" aria-hidden="true" /><h3>Cost-Efficient by Design</h3></div>
-    <p><a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html">Scale-to-zero</a> means no idle compute between events. Route cheaper models (Haiku) for simple triage and premium models (Sonnet) for complex reasoning. Short-lived sessions don't hold microVMs open for hours. Each invocation gets exactly the resources it needs, then terminates.</p>
+    <p><a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html">Scale-to-zero</a> reduces idle cost between events. Route cheaper models (Haiku) for simple triage and premium models (Sonnet) for complex reasoning. Short-lived sessions don't hold microVMs open for hours, and idle sessions terminate at the idle timeout (15 minutes by default). Runtime bills per second on the CPU and memory the agent consumes.</p>
     <span className="service-tag tag--runtime">Runtime</span>
   </div>
 
@@ -52,7 +52,7 @@ Workflow agents process events asynchronously. An event source delivers a trigge
 | Idempotency           | Agent can check if event was already processed via DynamoDB or Memory.           |
 | Retry with backoff    | DLQ captures failed invocations for replay. CloudWatch alarms on DLQ depth.     |
 | Concurrent processing | Multiple events processed in parallel. Each gets its own microVM.              |
-| Timeout handling      | [Runtime sessions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) have a default idle timeout of 15 minutes and a maximum lifetime of 8 hours. These are runtime-level limits, not workflow-specific.  |
+| Timeout handling      | [Runtime sessions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) have a default idle timeout of 15 minutes and a maximum lifetime of 8 hours on microVMs (up to 14 days on Instances). These are runtime-level limits, not workflow-specific.  |
 
 </div>
 
