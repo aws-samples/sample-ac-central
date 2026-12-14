@@ -9,6 +9,14 @@ last_verified: 2026-12-10
 This tutorial describes a prototype. Before routing real users or data to it, complete the [Production Readiness checklist](/docs/operate/production-readiness).
 :::
 
+:::info Verified with
+**AgentCore CLI** `@aws/agentcore@1.6.0`. Run `agentcore --version` to check your installed release.
+
+Tested: the `agentcore add credentials` commands (empty value to `.env.local`, `file://`, stdin, and inline values rejected for both the API key and the OAuth client secret), a Lambda-backed Gateway with AWS_IAM authorization, a signed `tools/list` and `tools/call`, an unsigned request returning HTTP 401, and cleanup with `--yes`.
+
+Not tested: Cedar policies, OAuth token exchange, the idempotency and schema guidance, interactive prompts, and cost.
+:::
+
 # Connect a Tool via Gateway
 
 **AgentCore-native.** AgentCore Gateway presents Lambda, API, and MCP capabilities as tools behind one managed MCP endpoint. Use it when agents need controlled access to shared or external capabilities without embedding every integration in agent code.
@@ -38,6 +46,10 @@ Gateway-connected tools extend an agent's capabilities beyond its built-in knowl
 ## Official Tutorial
 
 For setup, target registration, deployment, and agent connection, follow the [official AWS Gateway quick start](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-quick-start.html).
+
+The quick start creates its Gateway with `--authorizer-type NONE`, which means no inbound authorization. Anyone who can reach the URL can call the tools, so use it only for a throwaway test, and see the quick start's `CUSTOM_JWT` option for an authorized Gateway.
+
+The Gateway docs show tool names in the form `<target-name>___<tool-name>` (the target name, three underscores, then the tool name) in the [quick start handler](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-quick-start.html) (`tool_name.split("___", 1)`) and in the [tool call examples](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-call.html), but they do not state it as a rule. We also observed it with `@aws/agentcore@1.6.0`. Agents should call the prefixed name, for example `echo___echo_message` for a tool `echo_message` on a target named `echo`.
 
 :::caution Prototype path
 The official tutorial above creates prototype resources. Apply the [Production Readiness checklist](/docs/operate/production-readiness) before routing real traffic.
@@ -102,34 +114,39 @@ Reference `<YOUR_CREDENTIAL_NAME>` from the Gateway target's outbound-authentica
 
 ## Resources Created and Cleanup
 
-The official quick start provisions resources according to your selected targets. A typical Lambda-backed Gateway deployment creates these resources; pricing varies by Region and stored data.
+The official quick start provisions resources according to your selected targets. A Lambda-backed Gateway deployment can create the resources below; which ones you get depends on whether the project also deploys an agent and on its build type. A Gateway-only project with a Lambda target creates no runtime and no container image. Pricing varies by Region and stored data.
 
 <div className="fancy-table">
 
 | Resource | AWS service | Persists? | Approximate idle cost (USD/month) |
 | --- | --- | --- | --- |
-| Agent runtime | AgentCore Runtime | Until destroyed | $0 without invocations; usage is metered ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)) |
+| Agent runtime (only if the project deploys an agent) | AgentCore Runtime | Until destroyed | $0 without invocations; usage is metered ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)) |
 | Gateway | AgentCore Gateway | Until destroyed | $0 without requests; usage is metered ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)) |
 | Lambda target | AWS Lambda | If created separately | $0 without invocations, excluding storage ([pricing](https://aws.amazon.com/lambda/pricing/)) |
-| Credential secret | AWS Secrets Manager | Until deleted | About $0.40 per secret ([pricing](https://aws.amazon.com/secrets-manager/pricing/)) |
-| Container image | Amazon ECR | Often after teardown | About $0.10 per GB stored ([pricing](https://aws.amazon.com/ecr/pricing/)) |
-| Logs and traces | Amazon CloudWatch | Often after teardown | About $0.03 per GB stored ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
+| Lambda execution role | AWS IAM | If created separately | $0 |
+| Credential secret created by `agentcore add credentials` | AgentCore Identity, stored in AWS Secrets Manager | Removed by the cleanup deploy (observed with `@aws/agentcore@1.6.0`) | Not determined; billing for these secrets was not tested ([Secrets Manager pricing](https://aws.amazon.com/secrets-manager/pricing/)) |
+| Container image (container builds only; CodeZip builds create no ECR repository) | Amazon ECR | Often after teardown | About $0.10 per GB stored ([pricing](https://aws.amazon.com/ecr/pricing/)) |
+| Logs and traces, including the Lambda log group `/aws/lambda/<function>` | Amazon CloudWatch | Often after teardown | About $0.03 per GB stored ([pricing](https://aws.amazon.com/cloudwatch/pricing/)) |
 
 </div>
 
-Remove AgentCore-managed resources first. Removing them from the project config and redeploying deletes the runtime and Gateway before their managed targets. Then remove standalone resources in reverse dependency order.
+Remove AgentCore-managed resources first. In testing with `@aws/agentcore@1.6.0`, removing them from the project config and redeploying removed the Gateway, the stack, and the credential providers. `--yes` skips the confirmation prompts; without it, `agentcore remove all` and the cleanup `agentcore deploy` stop in a non-interactive run. Then remove standalone resources in reverse dependency order: the Lambda function and its log group, then the Lambda execution role last.
 
 ```bash
-agentcore remove all
-agentcore deploy
+agentcore remove all --yes
+agentcore deploy --yes
 
 aws lambda delete-function --function-name <YOUR_LAMBDA_FUNCTION_NAME>
-aws secretsmanager delete-secret --secret-id <YOUR_CREDENTIAL_SECRET_NAME>
-aws ecr delete-repository --repository-name <YOUR_ECR_REPOSITORY_NAME> --force
-aws logs delete-log-group --log-group-name <YOUR_LOG_GROUP_NAME>
+aws logs delete-log-group --log-group-name /aws/lambda/<YOUR_LAMBDA_FUNCTION_NAME>
+aws iam detach-role-policy --role-name <YOUR_LAMBDA_ROLE_NAME> --policy-arn <YOUR_POLICY_ARN>
+aws iam delete-role --role-name <YOUR_LAMBDA_ROLE_NAME>
 ```
 
-Verify AgentCore removal with `agentcore status`; it should list no runtime or Gateway resources. `aws lambda get-function --function-name <YOUR_LAMBDA_FUNCTION_NAME>` should return not found. `aws secretsmanager describe-secret --secret-id <YOUR_CREDENTIAL_SECRET_NAME>` should show a scheduled deletion date, then return not found after the recovery window. Verify ECR and CloudWatch cleanup with `aws ecr describe-repositories --repository-names <YOUR_ECR_REPOSITORY_NAME>` and `aws logs describe-log-groups --log-group-name-prefix <YOUR_LOG_GROUP_NAME>`; they should return a not-found result or no matching groups. If teardown fails, see [Cleanup Failures](/docs/reference/troubleshooting#cleanup-failures).
+Run `aws iam detach-role-policy` once for each managed policy attached to the role, and delete any inline policies, before `aws iam delete-role`. A runtime log group exists only if the project also deployed a runtime. In our testing with `@aws/agentcore@1.6.0` such a log group remained after the cleanup deploy. Find it with `aws logs describe-log-groups` and delete it with `aws logs delete-log-group`. If your project used a container build, also delete the ECR repository it created with `aws ecr delete-repository --repository-name <YOUR_ECR_REPOSITORY_NAME> --force`; CodeZip builds create none.
+
+Credentials created with `agentcore add credentials` need no manual deletion. AgentCore Identity stores them in Secrets Manager under names that start with `bedrock-agentcore-identity!`. The [AgentCore Identity documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html) does not describe this naming or the cleanup behavior. In testing with `@aws/agentcore@1.6.0`, the cleanup deploy removed the credential providers and their secrets, and `aws secretsmanager describe-secret` returned not found at once, with no recovery window. A secret you created yourself outside the CLI is not removed that way. Delete it with `aws secretsmanager delete-secret --secret-id <YOUR_CREDENTIAL_SECRET_NAME>`. If you delete it with a recovery window, `describe-secret` shows a scheduled deletion date until the window ends.
+
+Verify AgentCore removal with `agentcore status`; it should list no runtime or Gateway resources. `aws lambda get-function --function-name <YOUR_LAMBDA_FUNCTION_NAME>` should return not found, and `aws iam get-role --role-name <YOUR_LAMBDA_ROLE_NAME>` should return `NoSuchEntity`. Verify CloudWatch cleanup with `aws logs describe-log-groups --log-group-name-prefix /aws/lambda/<YOUR_LAMBDA_FUNCTION_NAME>`, and ECR cleanup (container builds only) with `aws ecr describe-repositories --repository-names <YOUR_ECR_REPOSITORY_NAME>`; they should return a not-found result or no matching groups. If teardown fails, see [Cleanup Failures](/docs/reference/troubleshooting#cleanup-failures).
 
 ## Next Steps
 
