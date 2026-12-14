@@ -2,11 +2,11 @@
 title: Tutorials
 sidebar_label: Overview
 sidebar_position: 0
-last_verified: 2026-07-08
+last_verified: 2026-12-11
 ---
 
 :::info Versions
-Examples built with **Strands Agents SDK** `1.52.0` and **bedrock-agentcore** `1.21.0`. APIs may differ in other versions.
+Tested with **strands-agents** `1.69.0` and **bedrock-agentcore** `1.26.1`, the versions the `agent-python-strands` template of `@aws/agentcore@1.6.0` locked in testing. A fresh project may resolve newer versions within the template's ranges. APIs may differ in other versions.
 :::
 
 :::caution Prototype, not production
@@ -22,7 +22,7 @@ Step-by-step guides for common AgentCore tasks. Each tutorial takes 10–20 minu
 <div className="tile-grid">
   <Link to="/docs/tutorials/add-memory" className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--memory" aria-hidden="true" /><h3>Add Memory to Your Agent</h3></div>
-    <p>Give your agent cross-session recall. Remember user preferences, facts, and conversation history with SEMANTIC and SUMMARIZATION strategies.</p>
+    <p>Give your agent cross-session recall. Remember user preferences, facts, and conversation history across sessions.</p>
   </Link>
 
   <Link to="/docs/tutorials/connect-gateway-tool" className="tile-card">
@@ -42,7 +42,7 @@ These tutorials focus on **individual capabilities** — adding one AgentCore fe
 All tutorials assume you have:
 
 - An existing agent project (start with the [Quickstart](/docs/get-started/quickstart) if you don't have one)
-- AgentCore CLI installed (`npm install -g @aws/agentcore`)
+- AgentCore CLI installed (`npm install -g @aws/agentcore@1.6.0`)
 - AWS credentials configured
 - Python 3.12+ and `uv` installed
 
