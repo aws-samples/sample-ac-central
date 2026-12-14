@@ -2,7 +2,7 @@
 title: Glossary
 sidebar_label: Glossary
 sidebar_position: 4
-last_verified: 2026-12-10
+last_verified: 2026-12-14
 ---
 
 # Glossary
@@ -61,7 +61,7 @@ A named invocation target on an AgentCore Runtime. The `DEFAULT` endpoint is cre
 
 ### evaluation
 
-The process of measuring agent behavior against expected outputs. Offline evaluation runs a fixed dataset through the agent without live traffic and compares results to ground truth. Online evaluation captures production traffic samples and scores them, often using a model-as-judge approach. AgentCore surfaces evaluation metrics through its observability integration.
+The process of measuring agent behavior against expected outputs. AgentCore Evaluations defines three types: online evaluation continuously scores sampled production sessions, on-demand evaluation scores spans or traces you choose, and batch evaluation scores many sessions in one asynchronous job, with ground truth supplied through session metadata. Evaluators can be LLM-judged or programmatic. See [Evaluation types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html).
 
 ---
 

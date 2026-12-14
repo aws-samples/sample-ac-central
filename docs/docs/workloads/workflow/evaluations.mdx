@@ -2,7 +2,7 @@
 title: Evaluations
 sidebar_label: Evaluations
 sidebar_position: 7
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -19,7 +19,9 @@ Workflow agents make real decisions with real consequences. You need to know, co
 
 ## Built-in Evaluators
 
-AgentCore provides [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) that score agent behavior against your session telemetry. Trajectory evaluators use **programmatic scoring (no LLM calls, zero token cost)**, while `Builtin.GoalSuccessRate` and `Builtin.Correctness` use LLM-as-a-Judge. For the [offline vs. online evaluation model](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html), see the AgentCore developer guide.
+AgentCore provides [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) that score agent behavior against your session telemetry. Trajectory evaluators use **programmatic scoring (no LLM calls, zero token usage)**, while `Builtin.GoalSuccessRate` and `Builtin.Correctness` use LLM-as-a-Judge. Each evaluator in an evaluation job is still one orchestration task on the [AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/).
+
+AgentCore Evaluations has three evaluation types: [online evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/online-evaluations.html) monitors live traffic continuously, [on-demand evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-demand-evaluations.html) scores the span or trace IDs you pass in, and [batch evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/batch-evaluations.html) scores many sessions in one asynchronous job. For how they compare, see [evaluation types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html) in the AgentCore developer guide.
 
 <div className="fancy-table fancy-table--auto-first">
 
@@ -92,7 +94,7 @@ Examples on this page use AgentCore CLI `@aws/agentcore@1.6.0` ([command referen
 :::
 
 :::tip Cost-efficient quality gates
-Trajectory evaluators are programmatic (zero token cost), so you can run them on 100% of invocations cheaply. Reserve the LLM-judged evaluators (`Builtin.GoalSuccessRate`, `Builtin.Correctness`) for sampled traffic or high-priority events.
+Trajectory evaluators are programmatic (no LLM calls, zero token usage), so they are cheap to run on every session that has an `expectedTrajectory` (on-demand or batch evaluation; online evaluation does not support ground truth). Each evaluator still counts as one orchestration task, billed at $0.50 per 1,000 on the [pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/). Reserve the LLM-judged evaluators (`Builtin.GoalSuccessRate`, `Builtin.Correctness`) for sampled traffic or high-priority events.
 :::
 
 ---
@@ -102,7 +104,7 @@ Trajectory evaluators are programmatic (zero token cost), so you can run them on
 <div className="tile-grid">
   <div className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--observability" aria-hidden="true" /><h3>Observability & Online Evaluation</h3></div>
-    <p>Full OpenTelemetry tracing for every agent invocation, from trigger event to final action. Track tool selection accuracy, goal success rate, and correctness continuously in production with <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html">online evaluations</a>. Know <em>why</em> the agent made each decision via per-invocation traces in CloudWatch.</p>
+    <p>Full OpenTelemetry tracing for every agent invocation, from trigger event to final action. Track tool selection accuracy, goal success rate, and correctness continuously in production with <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/online-evaluations.html">online evaluations</a>. Know <em>why</em> the agent made each decision via per-invocation traces in CloudWatch.</p>
     <span className="service-tag tag--observability">Observability</span>
   </div>
 </div>
@@ -112,7 +114,7 @@ Trajectory evaluators are programmatic (zero token cost), so you can run them on
 ## Further Reading
 
 - [Ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html): ground truth fields and the trajectory evaluators
-- [How evaluations work (offline vs. online)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html)
+- [Evaluation types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html): online, on-demand and batch
 - [On-demand evaluation getting started](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html)
 - [AGENTOPS06 — Well-Architected Agentic AI Lens](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentops06.html)
 

@@ -2,7 +2,7 @@
 title: Production Readiness
 sidebar_label: Production Readiness
 sidebar_position: 1
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -122,8 +122,8 @@ Work through this checklist before advancing from pilot to controlled production
 
 | Item | Guidance |
 |---|---|
-| Offline evaluation baseline established | A ground-truth dataset exists; baseline scores for correctness, safety, and tool-call accuracy are recorded. See [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) for the `Builtin.<Name>` ID format; list the evaluators available in your Region with [`aws bedrock-agentcore-control list-evaluators`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html) |
-| Online evaluation sampling configured | A fraction of live traffic is evaluated continuously in production |
+| Pre-release evaluation baseline established | A ground-truth dataset exists and has been scored with on-demand or batch evaluation; baseline scores for correctness, safety, and tool-call accuracy are recorded. See [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) for the `Builtin.<Name>` ID format; list the evaluators available in your Region with [`aws bedrock-agentcore-control list-evaluators`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html) |
+| Online evaluation sampling configured | An [online evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/online-evaluations.html) configuration scores a sampled percentage of live traffic continuously in production |
 | Evaluation gates combined with deterministic checks | CI/CD pipeline requires evaluation scores alongside deterministic tests (unit tests, schema validation, tool-call correctness checks) to meet thresholds before promoting to production |
 | Evaluation results feed rollback decisions, with a human checkpoint for automated triggers | A score drop below threshold triggers an alert; pair automated rollback triggers with a review step, especially early in an agent's production life |
 
@@ -182,7 +182,7 @@ An agent that reads internal knowledge bases and summarizes documents. It cannot
 | Priority | Checklist items that matter most |
 |---|---|
 | Critical | Named owner, data classification (what data it can see), least-privilege read-only IAM, logging |
-| Important | Prompt injection mitigations (it sees sensitive documents), offline evaluations for accuracy |
+| Important | Prompt injection mitigations (it sees sensitive documents), pre-release evaluations (on-demand or batch) for accuracy |
 | Lower weight | Human approval gates (no writes), tenant isolation (if single-tenant), cost budgets (low token volume expected) |
 
 </div>
@@ -270,7 +270,7 @@ An agent with only content guardrails and no authorization policy can be manipul
 
   <Link to="/docs/operate/evaluations" className="tile-card">
     <div className="tile-heading"><h3>Evaluations →</h3></div>
-    <p>Offline and online evaluations, evaluation-gated releases, and rollback triggers.</p>
+    <p>Online, on-demand and batch evaluation modes, evaluation-gated releases, and rollback triggers.</p>
   </Link>
 
   <Link to="/docs/operate/cost-and-reliability" className="tile-card">

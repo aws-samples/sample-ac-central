@@ -2,7 +2,7 @@
 title: Evaluations
 sidebar_label: Evaluations
 sidebar_position: 7
-last_verified: 2026-12-11
+last_verified: 2026-12-14
 ---
 
 import Link from '@docusaurus/Link';
@@ -155,17 +155,25 @@ Evaluations require observability enabled on the runtime (default when using Str
 
 ## Evaluation Modes
 
+**AgentCore-native.** AgentCore Evaluations defines three evaluation types: online, on-demand and batch ([Evaluation types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html)). All three use the same evaluators.
+
 <div className="fancy-table fancy-table--auto-first">
 
-| Mode       | When It Runs                         | Use For                                                |
-|------------|--------------------------------------|--------------------------------------------------------|
-| Offline    | CI gate before merge/deploy          | Catch regressions against a benchmark dataset          |
-| On demand  | After a failed task or incident      | Deep dive into what went wrong                         |
-| Online     | Continuous, sampling production runs | Detect quality drift early (e.g., 10% sample rate)    |
+| Mode       | When It Runs                                                                 | Use For                                                                                                   |
+|------------|------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| Online     | Continuously, on a sampled share of live sessions (for example, 10%) or on sessions that match a filter | Detect quality drift in production, track trends on a dashboard, find low-scoring sessions          |
+| On-demand  | When you submit the span or trace IDs to score. A CI job can call it at build time. | Build-time tests, a CI gate on sessions you collected, a failed task or incident, a custom evaluator trial, checking a fix |
+| Batch      | One asynchronous job over many sessions in a CloudWatch Logs location. A CI job or your own scheduler can start it. | Baselines before a change, pre and post comparison after a prompt or model update, regression runs over a session set with ground truth |
 
 </div>
 
-Trajectory evaluators are programmatic (zero token cost). Reserve LLM judged evaluators for sampled traffic or high-value tasks.
+The service has no separate "offline" mode. Teams often use "offline evaluation" for the pattern of running the agent against a fixed dataset before release. On AgentCore that pattern runs as on-demand evaluation for spans or traces you collect in CI, or as batch evaluation for a set of sessions ([batch evaluation getting started](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/batch-evaluations-getting-started.html)). Batch jobs support ground truth through session metadata, so a regression set can carry expected responses, assertions and expected tool trajectories. A batch job can also run a published dataset against a Runtime endpoint for you ([run a dataset evaluation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/batch-evaluations-dataset.html)).
+
+The trajectory evaluators (`Builtin.TrajectoryExactOrderMatch`, `Builtin.TrajectoryInOrderMatch` and `Builtin.TrajectoryAnyOrderMatch`) are session-level and use programmatic scoring. They make no LLM calls, so token usage is zero ([ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)). Each evaluator in an evaluation job is still one orchestration task, billed at $0.50 per 1,000 orchestration tasks on the [AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/). Online, on-demand and batch evaluations are charged at the same rates.
+
+Trajectory evaluators compare the agent's tool calls with an expected tool sequence, so they need an `expectedTrajectory` for each session. Online evaluation does not support ground truth, so run them in on-demand or batch evaluation over sessions that have one, such as a curated regression set in CI.
+
+> **Guidance:** Run trajectory evaluators on every session that has an expected trajectory, and reserve LLM-judged evaluators for sampled traffic or high-value tasks. The cost difference is real, because LLM-judged built-in evaluators also bill reasoning-model tokens. This split reflects community experience and is not an official AWS recommendation.
 
 ---
 
