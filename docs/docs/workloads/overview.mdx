@@ -114,7 +114,7 @@ Use this table to map your requirements to a reference category. Multiple "best 
 
 > ¹ Session duration and scaling behaviors are architecture guidance based on typical AgentCore usage patterns, not per-workload limits. The maximum session duration depends on the compute type, not the workload: up to 8 hours on microVMs and up to 14 days on Instances (both adjustable through lifecycle settings up to those maximums). Verify current limits in the [AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html).
 >
-> ² `Builtin.*` names are [AgentCore Evaluations built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html). Trajectory matching is a family: `Builtin.TrajectoryInOrderMatch`, `Builtin.TrajectoryAnyOrderMatch`, and `Builtin.TrajectoryExactOrderMatch`.
+> ² `Builtin.*` names are [AgentCore Evaluations built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html). Trajectory matching is a family, documented under [ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html): `Builtin.TrajectoryInOrderMatch`, `Builtin.TrajectoryAnyOrderMatch`, and `Builtin.TrajectoryExactOrderMatch`. To list the evaluators available in your Region, run `aws bedrock-agentcore-control list-evaluators`.
 >
 > ³ Runtime uses [active-resource consumption pricing](https://aws.amazon.com/bedrock/agentcore/pricing/); idle agents [scale to zero after their sessions stop](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost06-bp03.html).
 

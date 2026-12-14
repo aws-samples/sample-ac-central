@@ -2,7 +2,7 @@
 title: Production Readiness
 sidebar_label: Production Readiness
 sidebar_position: 1
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -85,7 +85,7 @@ Work through this checklist before advancing from pilot to controlled production
 |---|---|
 | Prompt injection mitigations documented | System prompt hardening, input sanitization, and/or [Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) applied |
 | Tool-abuse controls in place | Policy Engine (Cedar) restricts which tools the agent can call and under what conditions. See [policy authorization flow](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) |
-| Guardrails configured | [Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) applied for content filtering, PII detection, and topic denial where appropriate |
+| Guardrails configured | [Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) applied for content filtering, PII detection, and topic denial where appropriate. Policy can also call Bedrock Guardrails or a [third-party guardrail provider](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html) on Gateway requests and responses (see [guardrails in policies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html)). Availability differs by Region: check [Guardrails regional availability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html#guardrails-regional-availability) |
 | Jailbreak and adversarial inputs tested | Red-team or automated adversarial evaluation run before pilot; not just happy-path testing |
 
 </div>
@@ -122,7 +122,7 @@ Work through this checklist before advancing from pilot to controlled production
 
 | Item | Guidance |
 |---|---|
-| Offline evaluation baseline established | A ground-truth dataset exists; baseline scores for correctness, safety, and tool-call accuracy are recorded. See the [AgentCore Evaluators catalog](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) |
+| Offline evaluation baseline established | A ground-truth dataset exists; baseline scores for correctness, safety, and tool-call accuracy are recorded. See [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) for the `Builtin.<Name>` ID format; list the evaluators available in your Region with [`aws bedrock-agentcore-control list-evaluators`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html) |
 | Online evaluation sampling configured | A fraction of live traffic is evaluated continuously in production |
 | Evaluation gates combined with deterministic checks | CI/CD pipeline requires evaluation scores alongside deterministic tests (unit tests, schema validation, tool-call correctness checks) to meet thresholds before promoting to production |
 | Evaluation results feed rollback decisions, with a human checkpoint for automated triggers | A score drop below threshold triggers an alert; pair automated rollback triggers with a review step, especially early in an agent's production life |
@@ -225,11 +225,13 @@ High-impact agents warrant the full checklist and then some. Consider a staged r
 
 ## Guardrails, Policy, and Evaluations: Different Tools for Different Problems
 
-It is tempting to pick one of these three and treat it as the safety solution. Each solves a distinct problem, and they need to be combined intentionally.
+It is tempting to pick one of these three and treat it as the safety solution. Each has a different main job, and they need to be combined intentionally. Guardrails and Policy also overlap: Policy can run guardrail checks itself.
 
-**[Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)** operate at the model input/output layer. They answer: "Is this content safe to send to or receive from the model?" They catch harmful topics, PII, and off-policy content. They do not know anything about authorization: a guardrail cannot tell you whether a specific user is allowed to call a specific tool.
+**[Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)** operate at the model input/output layer. They answer: "Is this content safe to send to or receive from the model?" They catch harmful topics, PII, and off-policy content. On their own they know nothing about authorization: a guardrail cannot tell you whether a specific user is allowed to call a specific tool.
 
-**[AgentCore Policy (Cedar)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html)** operates at the Gateway layer. It answers: "Is this principal authorized to perform this action on this resource?" It is deterministic: the same principal, action, and resource always produce the same allow or deny. It does not evaluate content quality or catch subtle harmful phrasing.
+**[AgentCore Policy (Cedar)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html)** operates at the Gateway layer. It answers: "Is this principal authorized to perform this action on this resource?" Cedar conditions are deterministic: the same principal, action, and resource always produce the same allow or deny. Cedar conditions do not evaluate content quality or catch subtle harmful phrasing.
+
+**[Guardrail checks inside Policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html)** connect the two. *AgentCore-native.* A policy can call Bedrock Guardrails or a registered [third-party guardrail provider](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html) from a `when guardrails` condition. A `permit` or `forbid` policy can gate a request on the guardrail result. Four more effects act on content. `suppressOutput` works on all targets and returns an error instead of the response. On inference and MCP targets only, `redactInput` masks sensitive values in a request before the Gateway forwards it, `redactOutput` masks values in a response, and `interruptOutput` ends a response (a streamed response keeps the parts already received). Availability differs by Region: check [Guardrails regional availability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html#guardrails-regional-availability). The guardrail result is not deterministic, so a request near a threshold can be allowed once and denied the next time, and a check that cannot return a result fails closed and denies the request.
 
 **[Evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)** measure quality over time. They answer: "Is the agent actually doing the right thing, correctly, and safely, across the range of real inputs it sees?" They are the only mechanism that catches quality regressions, behavioral drift, and emergent failure modes that rule-based controls cannot anticipate.
 
@@ -245,7 +247,7 @@ The relationship is:
   <span className="arch-flow-step">Production-safe agent</span>
 </div>
 
-An agent with only guardrails can be manipulated into unauthorized actions. An agent with only policies can produce correct-seeming but actually wrong outputs. An agent with only evaluations can pass metrics while still taking harmful actions in edge cases. Combine all three.
+An agent with only content guardrails and no authorization policy can be manipulated into unauthorized actions. An agent with only policies can produce correct-seeming but actually wrong outputs. An agent with only evaluations can pass metrics while still taking harmful actions in edge cases. Combine all three.
 
 ---
 
@@ -253,7 +255,7 @@ An agent with only guardrails can be manipulated into unauthorized actions. An a
 
 - [Agentic AI Lens — AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentic-ai-lens.html)
 - [AgentCore Runtime Security Best Practices](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html)
-- [AgentCore Evaluators Catalog](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)
+- [AgentCore Built-in Evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) and the [names and levels of the LLM-judged ones](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html)
 - [AgentCore Identity Overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html)
 
 ---

@@ -2,6 +2,7 @@
 title: Evaluations
 sidebar_label: Evaluations
 sidebar_position: 7
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -77,15 +78,17 @@ def generate_with_review(coding_agent, task: str) -> str:
 
 ## Builtin Evaluators
 
+Built-in evaluators are referenced by ID in the form `Builtin.<Name>` ([built-in evaluators overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html)). The table shows the ones used for coding agents. [Ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html) documents the levels and ground truth fields of these four, and `aws bedrock-agentcore-control list-evaluators` lists every evaluator available in your Region ([List evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/list-evaluators.html)).
+
 <div className="fancy-table fancy-table--auto-first">
 
-| Evaluator                 | Type          | What It Measures (Coding Example)                                        |
-|---------------------------|---------------|--------------------------------------------------------------------------|
-| GoalSuccessRate           | LLM-as-Judge  | "Agent successfully implemented the feature described in the ticket"      |
-| Correctness               | LLM-as-Judge  | "Generated code matches the expected implementation approach"             |
-| TrajectoryExactOrderMatch | Programmatic  | Agent followed: analyze → generate → test → fix → deliver                |
-| TrajectoryAnyOrderMatch   | Programmatic  | Agent used all required tools (file_read, shell, file_write)             |
-| Custom                    | LLM-as-Judge  | "Code follows the repository's naming conventions and patterns"           |
+| Evaluator                         | Type          | What It Measures (Coding Example)                                        |
+|-----------------------------------|---------------|--------------------------------------------------------------------------|
+| `Builtin.GoalSuccessRate`           | LLM-as-Judge  | "Agent successfully implemented the feature described in the ticket"      |
+| `Builtin.Correctness`               | LLM-as-Judge  | "Generated code matches the expected implementation approach"             |
+| `Builtin.TrajectoryExactOrderMatch` | Programmatic  | Agent followed: analyze → generate → test → fix → deliver                |
+| `Builtin.TrajectoryAnyOrderMatch`   | Programmatic  | Agent used all required tools (file_read, shell, file_write)             |
+| Custom                            | LLM-as-Judge  | "Code follows the repository's naming conventions and patterns"           |
 
 </div>
 

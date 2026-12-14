@@ -2,7 +2,7 @@
 title: Evaluations
 sidebar_label: Evaluations
 sidebar_position: 7
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -19,17 +19,17 @@ Workflow agents make real decisions with real consequences. You need to know, co
 
 ## Built-in Evaluators
 
-AgentCore provides [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) that score agent behavior against your session telemetry. Trajectory evaluators use **programmatic scoring (no LLM calls, zero token cost)**, while `Builtin.GoalSuccessRate` and `Builtin.Correctness` use LLM-as-a-Judge. For the [offline vs. online evaluation model](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html), see the AgentCore developer guide.
+AgentCore provides [built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) that score agent behavior against your session telemetry. Trajectory evaluators use **programmatic scoring (no LLM calls, zero token cost)**, while `Builtin.GoalSuccessRate` and `Builtin.Correctness` use LLM-as-a-Judge. For the [offline vs. online evaluation model](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html), see the AgentCore developer guide.
 
 <div className="fancy-table fancy-table--auto-first">
 
 | Evaluator                                 | Level   | Ground Truth Field   | What It Measures                                                       |
 |-------------------------------------------|---------|----------------------|------------------------------------------------------------------------|
-| [`Builtin.GoalSuccessRate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)           | Session | `assertions`         | Behavior satisfies natural-language assertions (LLM-as-Judge)          |
-| [`Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)               | Trace   | `expectedResponse`   | Response matches the expected answer (LLM-as-Judge)                    |
-| [`Builtin.TrajectoryExactOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) | Session | `expectedTrajectory` | Exact tool sequence: same tools, same order, no extras (programmatic) |
-| [`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)    | Session | `expectedTrajectory` | Expected tools appear in order; extras allowed between (programmatic)  |
-| [`Builtin.TrajectoryAnyOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)   | Session | `expectedTrajectory` | All expected tools present, any order, extras allowed (programmatic)   |
+| [`Builtin.GoalSuccessRate`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)           | Session | `assertions`         | Behavior satisfies natural-language assertions (LLM-as-Judge)          |
+| [`Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)               | Trace   | `expectedResponse`   | Response matches the expected answer (LLM-as-Judge)                    |
+| [`Builtin.TrajectoryExactOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html) | Session | `expectedTrajectory` | Exact tool sequence: same tools, same order, no extras (programmatic) |
+| [`Builtin.TrajectoryInOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)    | Session | `expectedTrajectory` | Expected tools appear in order; extras allowed between (programmatic)  |
+| [`Builtin.TrajectoryAnyOrderMatch`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html)   | Session | `expectedTrajectory` | All expected tools present, any order, extras allowed (programmatic)   |
 | Custom (LLM-as-judge)                     | —       | placeholders         | Your domain-specific criteria (e.g., "followed escalation policy")     |
 
 </div>
@@ -111,7 +111,7 @@ Trajectory evaluators are programmatic (zero token cost), so you can run them on
 
 ## Further Reading
 
-- [AgentCore evaluators reference](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)
+- [Ground truth evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ground-truth-evaluations.html): ground truth fields and the trajectory evaluators
 - [How evaluations work (offline vs. online)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html)
 - [On-demand evaluation getting started](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/getting-started-on-demand.html)
 - [AGENTOPS06 — Well-Architected Agentic AI Lens](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentops06.html)

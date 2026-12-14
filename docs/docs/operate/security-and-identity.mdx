@@ -2,7 +2,7 @@
 title: Security and Identity
 sidebar_label: Security and Identity
 sidebar_position: 2
-last_verified: 2026-07-22
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -172,7 +172,37 @@ These tests should be part of the CI/CD pipeline, not a one-time manual check.
 
 ### Cedar Policies for Tenant-Scoped Tool Access
 
-[AgentCore Policy Cedar rules](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) can enforce tenant-scoped tool access. A policy that checks `context.tenant_id` against the resource's tenant attribute ensures that a compromised session for Tenant A cannot escalate to Tenant B's resources.
+*AgentCore-native.* [AgentCore Policy Cedar rules](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) can enforce tenant-scoped tool access at the Gateway. A policy limits which tenant a tool call may name, provided the tool scopes its data by that same argument, so a compromised session for Tenant A cannot name Tenant B in a call. A Cedar policy can read only what the Gateway passes to it: the principal, the action, the resource, and `context.input`, which holds the tool call arguments (`context.output` is available only in guardrail conditions). [Policy cannot access other context fields](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-schema-constraints.html#policy-limitations), so a condition such as `context.tenant_id` does not exist. Tie the tenant to the caller's identity instead. The principal type, and so the variant you use, follows the Gateway's inbound authorization (see [policy scope](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-scope.html#policy-principal)).
+
+**OAuth gateway (`AgentCore::OAuthUser`).** JWT claims become [tags on the principal](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-conditions.html#policy-oauth-claims). This example assumes your identity provider puts a `tenant_id` claim in the token and the tool declares `tenant_id` as a required string input field. The MCP manifest's `required` list [decides which input fields are required](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-schema-constraints.html#policy-context) in the generated schema. For an optional field, add `context.input has tenant_id &&` before the comparison. The call is permitted only when the two match:
+
+```cedar
+permit(
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"OrdersTarget___get_order",
+  resource == AgentCore::Gateway::"arn:aws:bedrock-agentcore:us-east-1:123456789012:gateway/orders-gateway"
+)
+when {
+  principal.hasTag("tenant_id") &&
+  context.input.tenant_id == principal.getTag("tenant_id")
+};
+```
+
+**AWS_IAM gateway (`AgentCore::IamEntity`).** IAM principals have no tags, so match on `principal.id`, which holds the caller's [IAM ARN](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-conditions.html#policy-iam-attributes). This example assumes one IAM role per tenant, named with a tenant prefix, and pairs the role with the tenant value in the tool input, which must again be a required string field (or guarded with `has`):
+
+```cedar
+permit(
+  principal is AgentCore::IamEntity,
+  action == AgentCore::Action::"OrdersTarget___get_order",
+  resource == AgentCore::Gateway::"arn:aws:bedrock-agentcore:us-east-1:123456789012:gateway/orders-gateway"
+)
+when {
+  principal.id like "arn:aws:sts::123456789012:assumed-role/tenant-a-agent-*" &&
+  context.input.tenant_id == "tenant-a"
+};
+```
+
+A tenant field in the tool input is supplied by the caller or the model. It limits the call only when the policy also ties it to something the caller cannot choose, such as a tag from a validated token or the role in `principal.id`. The examples are illustrative and were not deployed against a Gateway for this page.
 
 ---
 
@@ -197,13 +227,15 @@ Treat tool output and retrieved document content as untrusted input, the same wa
 
 ### Bedrock Guardrails for Input Filtering
 
-Bedrock Guardrails can be applied to agent inputs to block known injection patterns and off-topic requests before they reach the model. This is a probabilistic control (not deterministic), so it complements but does not replace system prompt hardening and Cedar policies.
+*Adjacent AWS service.* [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) can be applied to agent inputs to block known injection patterns and off-topic requests before they reach the model. This is a probabilistic control (not deterministic), so it complements but does not replace system prompt hardening and Cedar policies.
+
+*AgentCore-native.* For calls that route through Gateway, [Policy can run guardrail checks itself](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html). A policy condition can call Bedrock Guardrails or a [third-party guardrail provider](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html) that you register on the policy engine (Check Point, Netskope, Prompt Security, Rubrik, or Zscaler). Guardrail checks in a policy fail closed: if the guardrail service or provider cannot return a result, the request is denied. Availability differs by Region: see [Guardrails regional availability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html#guardrails-regional-availability) for which Regions support Amazon Bedrock Guardrails checks and third-party providers.
 
 ### Cedar Policies as a Tool-Abuse Backstop
 
 [Cedar policies enforced at Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-authorization-flow.html) provide a deterministic backstop against tool abuse for calls that route through AgentCore Gateway. If the agent is manipulated into attempting an unauthorized tool call through Gateway, Gateway denies it when the Cedar policy does not permit that principal-action-resource combination. Design tool access so that calls to sensitive resources route through Gateway, since a call made directly to Runtime or a backend service bypasses Gateway-based checks.
 
-This is why Cedar policies and Guardrails both need to be in place: Guardrails catch bad content before it influences the model's reasoning; Cedar policies catch unauthorized actions that a manipulated model tries to execute through Gateway.
+This is why Cedar policies and Guardrails both need to be in place: Guardrails catch bad content before it influences the model's reasoning; Cedar policies catch unauthorized actions that a manipulated model tries to execute through Gateway. The two overlap, because a policy can also call a guardrail on the content of a Gateway request or response.
 
 ### Least-Privilege for Tool Definitions
 

@@ -2,7 +2,7 @@
 title: Agent Ops
 sidebar_label: Agent Ops
 sidebar_position: 6
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -88,7 +88,7 @@ Continuous operational health checks powered by AgentCore Observability, Evaluat
 
 | Signal           | Monitors                                                                 | Action on Breach                          |
 | ---------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
-| **Quality**      | `Builtin.Faithfulness`, `Builtin.ResponseRelevance`, `Builtin.Correctness` scores ([evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)) | Alert owner, escalate if sustained        |
+| **Quality**      | `Builtin.Faithfulness`, `Builtin.ResponseRelevance`, `Builtin.Correctness` scores ([built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html)) | Alert owner, escalate if sustained        |
 | **Cost**         | Token spend, tool invocation costs per agent                             | Throttle, switch model, notify team       |
 | **Behavior**     | Response distribution, tool usage patterns                               | Investigate drift, trigger on-demand eval |
 | **Availability** | Success rate, timeout rate, error rate                                   | Auto-scale, circuit break, rollback       |
@@ -177,7 +177,7 @@ Key lifecycle operations:
 | Capability                 | Primary Service                                        | Label |
 | -------------------------- | ------------------------------------------------------ | ----- |
 | CI/CD Pipeline             | CodePipeline + CodeBuild (or GitHub Actions)           | Adjacent AWS |
-| Evaluation Gates           | AgentCore Evaluations                                  | AgentCore-native ([docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html)) |
+| Evaluation Gates           | AgentCore Evaluations                                  | AgentCore-native ([docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html)) |
 | Monitoring & Alerts        | AgentCore Observability + CloudWatch Alarms            | AgentCore-native + Adjacent AWS |
 | Cost Tracking              | AWS Cost Explorer + Cost Allocation Tags               | Adjacent AWS |
 | Version Management         | AgentCore Runtime endpoint versioning ([docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agent-runtime-versioning.html)) | AgentCore-native |
@@ -196,4 +196,4 @@ Key lifecycle operations:
 - [Target-based A/B Testing](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ab-testing-target-based.html) — different runtime endpoints
 - [Agent Runtime Versioning](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agent-runtime-versioning.html) — immutable versions and endpoint promotion
 - [Runtime Lifecycle Settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) — endpoint management and lifecycle phases
-- [AgentCore Evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) — `Builtin.*` evaluator IDs and usage
+- [Built-in evaluators](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-evaluators-overview.html) — the `Builtin.<Name>` ID format; run `aws bedrock-agentcore-control list-evaluators` to list the evaluators available in your Region

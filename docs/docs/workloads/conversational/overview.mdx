@@ -2,7 +2,7 @@
 title: Conversational Agents
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-12-10
+last_verified: 2026-12-11
 ---
 
 import Link from '@docusaurus/Link';
@@ -83,7 +83,7 @@ For a side-by-side comparison with Workflow and Coding patterns, see the [Worklo
 | **Conversation context** | Session memory + long-term recall, namespaced per user for multi-turn continuity and cross-session personalization | [Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html) |
 | **Execution environment** | Streaming-enabled runtime with session affinity and up to 8h lifecycle ¹ for real-time, stateful conversations | [Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) |
 | **Input safety** | Content filters, topic boundaries, and PII redaction to protect against adversarial or off-topic inputs | [Guardrails](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html) |
-| **Quality measurement** | [`Builtin.GoalSuccessRate`, `Builtin.Helpfulness`, and `Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluators.html) evaluations, used alongside deterministic tests, to catch regressions before users feel them | [Evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html) |
+| **Quality measurement** | [`Builtin.GoalSuccessRate`, `Builtin.Helpfulness`, and `Builtin.Correctness`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/prompt-templates-builtin.html) evaluations, used alongside deterministic tests, to catch regressions before users feel them | [Evaluations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/how-it-works-evaluations.html) |
 | **Debugging and tracing** | Per-conversation traces with user context to diagnose "the agent gave me wrong info" | [Observability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html) |
 | **Tool access** | User-scoped API access with [auth propagation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html) so the agent calls external services as the user | [Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) |
 
