@@ -2,7 +2,7 @@
 title: Adopt AgentCore with an Existing Agent
 sidebar_label: Existing Agent
 sidebar_position: 4
-last_verified: 2026-07-22
+last_verified: 2026-12-15
 ---
 
 import Link from '@docusaurus/Link';
@@ -36,13 +36,13 @@ If you are migrating from Bedrock Agents Classic, follow the [Classic migration 
 
 **`Python SDK adapter`** — use this when your existing Python agent can be called from a handler function. `BedrockAgentCoreApp` handles the Runtime server contract while your decorated entrypoint translates the request into your framework's input and returns a serializable response. AWS provides examples for Strands, LangGraph, Google ADK, and OpenAI Agents, but the adapter pattern is not limited to those frameworks.
 
-**`Custom protocol or container`** — use this for non-Python agents, existing HTTP services, custom process behavior, or direct control over the Runtime protocol and image. Your application implements the required endpoints and runs in an ARM64 container stored in Amazon ECR.
+**`Custom protocol or container`** — use this for non-Python agents, existing HTTP services, custom process behavior, or direct control over the Runtime protocol and image. Your application implements the required endpoints and runs in a container stored in Amazon ECR. The container targets ARM64 by default. On platform version V2 you can choose x86_64 instead, in a subset of Regions, and then the image must be built for `linux/amd64` (see [CPU architecture](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-cpu-architecture)).
 
 Many agents need only a thin entrypoint or protocol adapter, but deployment is not always change-free. Dependencies, environment configuration, authentication, asynchronous work, networking, filesystem use, and telemetry can all require updates.
 
 ### What to validate before deployment
 
-- **Architecture and dependencies** — confirm the application and any native libraries support `linux/arm64`.
+- **Architecture and dependencies** — confirm the application and any native libraries support the architecture you deploy on. On AgentCore Runtime microVMs, ARM64 (`linux/arm64`) is the default and x86_64 (`linux/amd64`) is a V2-only option.
 - **Process contract** — confirm the server starts without interactive input, binds to the required host and port, and reports health independently of long-running work.
 - **Configuration and secrets** — replace local profiles and developer credentials with environment configuration, AgentCore Identity, or a least-privilege Runtime execution role.
 - **State and files** — identify assumptions about local persistence and decide what belongs in session context, AgentCore Memory, S3 Files, EFS, or another durable store.
@@ -108,7 +108,7 @@ Before deploying a custom container, verify that your agent's dependencies, runt
 
 | Requirement | Details |
 |---|---|
-| Platform | `linux/arm64` (mandatory) |
+| Platform | `linux/arm64` by default. On platform version V2 you can choose x86_64 in a subset of Regions, with an image built for `linux/amd64`. The architecture is fixed at creation. See [CPU architecture](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html#runtime-cpu-architecture) |
 | Port | Application must listen on `8080` |
 | Host | Must bind to `0.0.0.0` |
 | [`/invocations`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-http-protocol-contract.html#invocation-endpoints) endpoint | `POST` — handles agent interactions (required) |

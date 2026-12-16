@@ -2,7 +2,7 @@
 title: Build Your Agent Platform
 sidebar_label: Overview
 sidebar_position: 1
-last_verified: 2026-07-22
+last_verified: 2026-12-15
 ---
 
 import Link from '@docusaurus/Link';
@@ -26,12 +26,12 @@ The shift from "proof of concept" to "production fleet" exposes fundamental scal
 <div className="tile-grid">
   <div className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--spiral" aria-hidden="true" /><h3>Agent Sprawl</h3></div>
-    <p>Teams independently deploy agents with no central visibility. Duplicated capabilities, inconsistent quality, and no way to discover what already exists.</p>
+    <p>Teams independently deploy agents with no central visibility. Duplicated capabilities, inconsistent quality, and no way to discover what already exists. Once you turn it on, AWS Agent Registry auto-detection catalogs AgentCore Runtimes, AgentCore Gateways, Amazon EKS Deployments that carry the opt-in label, AWS DevOps Agent Agent Spaces, and AWS Quick Agents, across an AWS organization or a single account (<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-auto-detection-resource-types.html">supported resource types</a>).</p>
   </div>
 
   <div className="tile-card">
     <div className="tile-heading"><span className="tile-icon tile-icon-svg tile-icon--ghost" aria-hidden="true" /><h3>Shadow AI</h3></div>
-    <p>Developers and business users spin up agents outside governed channels. No security review, no cost tracking, no compliance checks.</p>
+    <p>Developers and business users spin up agents outside governed channels. No security review, no cost tracking, no compliance checks. Once you turn it on, Registry auto-detection keeps a record for agents it finds in your AWS environment even when nobody registered them, and an auto-detected AgentCore Runtime agent can be quarantined: new invocations are denied and live sessions stop (<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-quarantining-records.html">quarantining workloads</a>).</p>
   </div>
 
   <div className="tile-card">
@@ -70,7 +70,7 @@ Platform thinking applies the same principles that transformed application devel
 | Without a Platform | With a Platform |
 |---|---|
 | Each team builds auth, memory, observability | Shared services, self-service onboarding |
-| No visibility into agent fleet | Central registry and discovery |
+| No visibility into agent fleet | Central registry and discovery, with [auto-detection](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-auto-detection-resource-types.html) of agents in your AWS organization or account |
 | Inconsistent security posture | Policy-as-code, enforced guardrails |
 | Cost surprises at month-end | Real-time attribution and budgets |
 | Manual compliance reviews | Automated governance workflows |

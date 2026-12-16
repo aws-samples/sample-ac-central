@@ -2,7 +2,7 @@
 title: Platform Stack
 sidebar_label: Platform Stack
 sidebar_position: 2
-last_verified: 2026-07-22
+last_verified: 2026-12-15
 ---
 
 import Link from '@docusaurus/Link';
@@ -28,7 +28,7 @@ The horizontal layers form the runtime backbone of the platform, spanning everyt
   </div>
   <div className="stack-item">
     <h4>Registry & Discovery</h4>
-    <p>Central catalog of all agents, their capabilities, versions, and ownership. Enables discovery and prevents duplication.</p>
+    <p>Central catalog of all agents, their capabilities, versions, and ownership. Enables discovery and prevents duplication. Once you turn on auto-detection, AWS Agent Registry (AgentCore-native) can find AgentCore Runtimes, AgentCore Gateways, Amazon EKS Deployments that carry the opt-in label, AWS DevOps Agent Agent Spaces, and AWS Quick Agents, and keep a record for each (<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-auto-detection-resource-types.html">supported resource types</a>). An organization-scoped registry detects resources from every account in the organization, and an account-scoped registry detects resources from the account that owns it (<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/doc-history.html">release notes</a>). For an auto-detected AgentCore Runtime agent, a registry record can be quarantined, which denies new invocations, stops live sessions, and hides the record from discovery (<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-quarantining-records.html">quarantining workloads</a>).</p>
   </div>
   <div className="stack-item">
     <h4>Agent Runtime</h4>
@@ -58,12 +58,12 @@ Security is not a layer - it's a vertical pillar that intersects every platform 
 
 | Capability                  | Description                                                                  |
 | --------------------------- | ---------------------------------------------------------------------------- |
-| **Agent Identity**          | Each agent has a unique, verifiable identity for AuthN/AuthZ                 |
+| **Agent Identity**          | Each agent has a unique, verifiable identity for AuthN/AuthZ. [AgentCore Identity](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html) (AgentCore-native) brokers OAuth2 tokens and API keys for services outside AWS ([comparison](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agent-workload-identity.html#runtime-agent-workload-identity-agentcore-identity)). IAM for Agents workload identity (Preview, set up in IAM) gives an agent runtime its own identity on AWS calls, so a resource policy can allow or deny one agent instead of the shared execution role ([agent and workload identity](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agent-workload-identity.html)). |
 | **Access Control Policies** | Fine-grained, declarative policies governing what agents can access          |
 | **Tool Permissions**        | Scoped permissions for each tool an agent can invoke                         |
 | **Guardrails**              | Input/output filtering, PII redaction, topic denial, hallucination detection |
 | **Data Protection**         | Encryption at rest and in transit, data classification, retention policies   |
-| **Shadow AI Detection**     | Identify and flag unregistered agents operating outside the platform         |
+| **Shadow AI Detection**     | Identify and flag unregistered agents operating outside the platform. AWS Agent Registry auto-detection (AgentCore-native), once you turn it on for a registry, finds agents and MCP servers in your AWS environment and keeps a registry record for each, including ones nobody registered by hand. It covers only the [supported resource types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-auto-detection-resource-types.html), and an Amazon EKS Deployment appears only when it carries the opt-in label. [Quarantine](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-quarantining-records.html) applies to auto-detected AgentCore Runtime agents. It does not revoke the agent's execution role, so also remove permissions from the role to contain an agent. |
 
 </div>
 
