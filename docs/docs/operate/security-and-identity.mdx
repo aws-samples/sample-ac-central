@@ -2,7 +2,7 @@
 title: Security and Identity
 sidebar_label: Security and Identity
 sidebar_position: 2
-last_verified: 2026-12-11
+last_verified: 2026-12-15
 ---
 
 import Link from '@docusaurus/Link';
@@ -140,6 +140,18 @@ def call_downstream_tool(user_id: str, workload_name: str, tool_payload: dict) -
 The example above passes a `user_id` string, which the platform forwards without cryptographic verification. In production, prefer passing a verified JWT as the `user_token` parameter instead. When you pass a JWT, AgentCore Identity validates the token's signature, issuer, and expiry against your configured identity provider before issuing the workload token. This prevents spoofed user identifiers from propagating through the agent chain. See [`GetWorkloadAccessToken`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html) for the full parameter reference.
 :::
 
+### Consent Portal
+
+*AgentCore-native.* When an agent needs to reach a downstream resource on a user's behalf, you can gather the user's consent first. A [consent portal](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-consent-portal.html) is a hosted, AWS-managed portal that authenticates your end users to an OpenID Connect identity provider and gathers that consent before the agent proceeds. Each portal attaches to one AgentCore Gateway and uses an OAuth2 credential provider that references the same identity provider the Gateway's inbound JWT authorizer trusts. The OAuth flow stays server-side, so the browser never holds a token. You send users to the portal's `portalUrl`. A portal needs a Gateway with JWT inbound authentication, an identity provider whose permitted scopes include `openid` and that issues JWT access tokens, and an execution role. See the [prerequisites](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-consent-portal-prerequisites.html).
+
+### IAM for Agents Workload Identity
+
+*Preview. The runtime setting is AgentCore-native; the provider and template are an adjacent AWS service (IAM).* [Agent and workload identity](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agent-workload-identity.html) is a feature of IAM for agents. It is in preview and subject to change. You create the workload identity provider and template in IAM, with the IAM permissions listed on that page. Without it, every runtime that shares an execution role looks the same to AWS services, so a resource policy can only allow or deny the role. With it, you set `workloadIdentityTemplateArn` to the ARN of a workload identity template when you call `CreateAgentRuntime`. The agent's AWS calls then carry that identity, and a resource owner can allow or deny one agent with the `aws:OriginIdentity/Subject` and `aws:OriginIdentity/Issuer` condition keys. CloudTrail records the identity in `userIdentity.onBehalfOf` on the `AssumeRole` event that starts the role session.
+
+The caller of `CreateAgentRuntime` or `UpdateAgentRuntime` needs the `iam:PassWorkloadIdentityTemplate` permission, and the template must be in your account or owned by your organization. The runtime must use platform version V2 or the Instances compute type. During the preview the agent also holds the execution role's credentials without the identity, so a policy that limits a resource to one agent should deny the role when the identity does not match, not only allow the matching identity.
+
+This is separate from the AgentCore Identity workload identities described at the top of this section. AgentCore Identity workload identities are for reaching services outside AWS, such as OAuth2 tokens and API keys. IAM for agents identifies the agent on its calls to AWS services. The two can be used together: a runtime that uses a template can still get workload access tokens from AgentCore Identity, if you make the calls with the latest AgentCore SDK. Calls made with the execution role's credentials alone fail with an `AccessDeniedException` (HTTP 403).
+
 ---
 
 ## Tenant Boundaries and Namespace Isolation
@@ -159,6 +171,23 @@ def get_memory_namespace(verified_tenant_id: str, agent_name: str) -> str:
     # Deterministic, non-guessable, scoped to agent
     return f"{agent_name}/{hashlib.sha256(verified_tenant_id.encode()).hexdigest()[:16]}"
 ```
+
+### Session Pinning and Session Context Keys
+
+*AgentCore-native.* Both controls apply only to agent runtimes on platform version V2. Session pinning also requires the microVM compute type and is on by default there. With [session pinning](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html#runtime-session-pinning), AgentCore Runtime binds each session to the user identity of the request that created it. For a JWT bearer token that identity is the `sub` claim within the token's `iss` claim. For SigV4 it is the value of the `X-Amzn-Bedrock-AgentCore-Runtime-User-Id` header, and a SigV4 call without that header is not pinned. A later request with a different identity or authentication method gets an `AccessDeniedException`. On V1 and on Instances, AgentCore does not enforce session-to-user mappings, and your backend must keep that mapping on every platform version. Pinning adds a layer and does not replace your own access controls.
+
+[Session context keys](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html#runtime-session-isolation) add two IAM context keys to the execution role credentials of each session, so one execution role policy can scope per-session dependencies such as Amazon S3 prefixes:
+
+<div className="fancy-table">
+
+| Context key | Value |
+|---|---|
+| `aws:AgentCoreRuntimeSourceSid` | The `runtimeSessionId` of the invocation |
+| `aws:AgentCoreRuntimeSourceArn` | The ARN of the agent runtime, the same for every session of that runtime |
+
+</div>
+
+Use either key as a resource ARN variable or in a `Condition` block. The keys show that the credentials came from a given session. They do not prove a request was made from inside that session's microVM. Create AWS SDK clients inside your invocation handler, not at import or module scope, because a client created earlier loads credentials that lack `aws:AgentCoreRuntimeSourceSid`.
 
 ### Cross-Tenant Access Testing
 
