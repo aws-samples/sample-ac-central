@@ -2,7 +2,7 @@
 title: Session Management & Streaming
 sidebar_label: Session Management
 sidebar_position: 4
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 ---
 
 import Link from '@docusaurus/Link';
@@ -154,8 +154,11 @@ Conversational memory stores information about users across sessions. Before ena
 
 :::note Data governance checklist
 - **Tenant boundaries** — verify that your `actor_id` and namespace design prevent cross-tenant access (see above).
-- **Retention** — configure [`eventExpiryDuration`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html) to the shortest period your product requires. Retaining data longer than necessary increases privacy risk.
-- **Deletion and forgetting** — plan for user deletion requests (e.g., GDPR right to erasure). Confirm your deletion workflow against the [AgentCore Memory documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html).
+- **Retention** — set both retention settings to the shortest period your product requires. Retaining data longer than necessary increases privacy risk.
+  - [`eventExpiryDuration`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html) covers raw events (short-term memory), 3 to 365 days. It does not bound extracted long-term records.
+  - `recordExpiryDurationDays` (minimum 31) in each strategy's `recordExpirySpecification` covers long-term records. Without it they do not expire. A [time-to-live (TTL)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-record-ttl.html) applies only to records created afterward, and deletion of expired records can take a few days.
+  - Setting or removing a TTL requires the `bedrock-agentcore:UpdateMemoryRecordExpirySpecification` permission.
+- **Deletion and forgetting** — plan for user deletion requests (e.g., GDPR right to erasure). Expiry is not immediate, so meet an erasure request by deleting explicitly: [`DeleteEvent`](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_DeleteEvent.html) for raw events, and `DeleteMemoryRecord` or `BatchDeleteMemoryRecords` for long-term records. Confirm your deletion workflow against the [AgentCore Memory documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html).
 - **Sensitive data minimization** — avoid storing raw PII, credentials, or regulated data (PHI, PCI) as memory events. Extract only the facts the agent needs to function.
 - **User consent** — if your deployment is user-facing, disclose that the agent retains information across sessions and give users a way to clear their memory.
 :::

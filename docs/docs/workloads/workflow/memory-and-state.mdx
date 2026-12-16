@@ -2,7 +2,7 @@
 title: Memory & State
 sidebar_label: Memory & State
 sidebar_position: 6
-last_verified: 2026-07-24
+last_verified: 2026-12-16
 ---
 
 import Link from '@docusaurus/Link';
@@ -23,13 +23,29 @@ See the [AgentCore memory strategies documentation](https://docs.aws.amazon.com/
 
 <div className="fancy-table fancy-table--auto-first">
 
-| Strategy         | Use Case                                                       | Example                                             |
-|------------------|----------------------------------------------------------------|-----------------------------------------------------|
-| SEMANTIC         | Remember facts about entities that accumulate over time        | "INC-001 has been escalated twice before"           |
-| SUMMARIZATION    | Condense prior actions into context for the current invocation | "Last time this device alerted, we restarted nginx" |
-| None (stateless) | Simple event processing where each invocation is independent   | "Route this support email to the right queue"       |
+| Strategy         | What it captures                                                                                           | Example                                                          |
+|------------------|------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| SEMANTIC         | Extract factual information and contextual knowledge about the entities, events and key details discussed  | "INC-001 has been escalated twice before"                        |
+| USER_PREFERENCE  | Extract preferences, choices and styles, building a profile of each user over time                         | "This on-call engineer wants escalations by SMS, not email"      |
+| SUMMARIZATION    | Condense a conversation within a single session into a high-level summary                                  | "The agent restarted nginx on the device and the alert cleared"  |
+| EPISODIC         | Capture meaningful slices of interactions as compact episode records, with reflections across episodes     | "Disk-full alerts on this host were resolved by log rotation"    |
+| None             | Only raw events are stored. No long-term records are extracted                                             | "Route this support email to the right queue"                    |
 
 </div>
+
+The strategy descriptions come from each strategy's page in the developer guide: [semantic](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/semantic-memory-strategy.html), [user preference](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/user-preference-memory-strategy.html), [summary](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/summary-strategy.html) and [episodic](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/episodic-memory-strategy.html). If a memory has no strategy, no long-term records are extracted for it.
+
+### Structured Workflow Events
+
+Workflow events are often structured data (status changes, activity logs, system events) rather than conversation. `CreateEvent` accepts a JSON payload of up to 100 KB for this kind of data, and JSON payloads are also extracted into long-term memory by the semantic, user preference, summarization and episodic strategies ([create an event](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/short-term-create-event.html) and [document history](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/doc-history.html)).
+
+If you need only the extracted long-term records and not the raw event, use `IngestData`. It submits content (conversational or JSON) for long-term extraction without storing a short-term event, so you cannot read the content back with `GetEvent`, `ListEvents` or `ListSessions`. `IngestData` fans out to the memory's configured strategies, except self-managed strategies. The quotas page lists up to 100 payload items, a 100 KB maximum per item, and a 100 KB maximum total per request. Use `CreateEvent` when you want to keep the raw event. See [Ingest content into long-term memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-ingest-data.html) and the [quotas page](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html).
+
+## Retention
+
+Memory has two retention settings that cover different data. `eventExpiryDuration` sets how long raw events (short-term memory) are kept, from 3 to 365 days. `recordExpirySpecification.recordExpiryDurationDays` (minimum 31) sets a time-to-live on the long-term records a strategy extracts. Without it, those records do not expire, and `eventExpiryDuration` does not bound them.
+
+A time-to-live (TTL) applies to records created after you set or change it. Semantic and user preference strategies must share one `recordExpiryDurationDays` value, and so must summary and episodic strategies. A strategy-level TTL does not reach self-managed strategies, which set it per request on the batch record APIs. Deletion of an expired record can take a few days, and the record can still be returned by `RetrieveMemoryRecords`, `GetMemoryRecord` and `ListMemoryRecords` in that window. If data must go immediately, delete it explicitly: `DeleteEvent` for raw events, `DeleteMemoryRecord` or `BatchDeleteMemoryRecords` for long-term records. Setting or removing a time-to-live requires the `bedrock-agentcore:UpdateMemoryRecordExpirySpecification` permission. See [Create an AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html) and [Set a time-to-live for long-term memory records](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-record-ttl.html).
 
 ---
 
@@ -57,7 +73,7 @@ AgentCore Memory provides two [memory types](https://docs.aws.amazon.com/bedrock
 | Dimension         | Conversational Memory                      | Workflow Memory                                 |
 |-------------------|--------------------------------------------|-------------------------------------------------|
 | Scope             | Per-user conversation history              | Per-entity facts (ticket, incident, device)     |
-| Duration          | Session (minutes) + long-term (days/weeks) | Cross-invocation (hours/days/weeks)             |
+| Duration          | Session (minutes) + long-term (until deleted, unless a TTL is set) | Cross-invocation (hours/days/weeks)             |
 | Access pattern    | "What did the user say earlier?"           | "What happened to this entity last time?"       |
 | Namespace         | User ID                                    | Entity ID (e.g., incident ID, device ID)        |
 | Typical strategy  | Session + SEMANTIC                         | SEMANTIC or SUMMARIZATION                       |

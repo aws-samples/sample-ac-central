@@ -2,7 +2,7 @@
 title: Production Challenges
 sidebar_label: Production Challenges
 sidebar_position: 6
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 ---
 
 import Link from '@docusaurus/Link';
@@ -55,7 +55,8 @@ Conversational agents often need to remember things about users across sessions 
 **What to do:**
 - Namespace memory by **both** user ID and tenant ID — never use "default-user" or a shared namespace in production
 - Apply PII detection before writing to memory; use [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) or application-level redaction
-- Define retention policies and auto-expire memory that doesn't require indefinite persistence
+- Define retention policies and auto-expire memory that doesn't require indefinite persistence: `eventExpiryDuration` for raw events, and `recordExpiryDurationDays` in `recordExpirySpecification` for extracted long-term records, which otherwise do not expire (see [Create an AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html) and [long-term record TTL](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-record-ttl.html)).
+- Meet an erasure request by deleting explicitly, because expiry is not immediate: `DeleteEvent` for raw events, `DeleteMemoryRecord` or `BatchDeleteMemoryRecords` for long-term records
 - Never store credentials, tokens, or session identifiers in agent memory
 - Classify memory content by sensitivity and apply access controls at the storage layer
 - See [AWS Prescriptive Guidance: Security Considerations for Data in Generative AI](https://docs.aws.amazon.com/prescriptive-guidance/latest/strategy-data-considerations-gen-ai/security.html)

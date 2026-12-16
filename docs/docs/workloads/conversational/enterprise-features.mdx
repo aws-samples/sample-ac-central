@@ -2,7 +2,7 @@
 title: Architecture Guidance
 sidebar_label: Architecture Guidance
 sidebar_position: 3
-last_verified: 2026-12-10
+last_verified: 2026-12-16
 ---
 
 # Architecture Guidance for Conversational Agents
@@ -51,9 +51,10 @@ Memory must be scoped so one user's recall never leaks to another:
 
 Define how long state persists and how it is removed:
 
-- Set `eventExpiryDuration` to enforce time-based retention. Events older than the boundary are automatically pruned, limiting storage growth and compliance exposure. See [Create an AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html) for the expiry configuration.
-- Provide a user-initiated deletion path so users (or compliance processes) can remove stored context on demand.
-- Document which data is session-scoped (discarded on expiry) versus persistent (retained until explicit deletion) so operators can reason about storage growth and regulatory obligations.
+- Memory has two retention settings, and each covers different data. `eventExpiryDuration` (3 to 365 days) bounds raw events, which are short-term memory. It applies to each event when the event is written, so a change affects only later events. See [Create an AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-create-a-memory-store.html).
+- Long-term records that a strategy extracts are not bounded by `eventExpiryDuration`. They do not expire unless you set `recordExpiryDurationDays` (minimum 31) in the strategy's `recordExpirySpecification`. A time-to-live (TTL) applies only to records created after you set it, and deletion of an expired record can take a few days. Setting or removing a TTL requires the `bedrock-agentcore:UpdateMemoryRecordExpirySpecification` permission. See [Set a time-to-live for long-term memory records](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-record-ttl.html).
+- Provide a user-initiated deletion path so users (or compliance processes) can remove stored context on demand. To meet an erasure request, delete explicitly: [`DeleteEvent`](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_DeleteEvent.html) removes raw events, and `DeleteMemoryRecord` or `BatchDeleteMemoryRecords` remove long-term records. Expiry alone is not immediate, because raw events stay until `eventExpiryDuration` elapses and TTL deletion of records can take a few days.
+- Document which data expires on a schedule (raw events, and long-term records only if you set a TTL) and which persists until you delete it, so operators can reason about storage growth and regulatory obligations.
 
 ---
 

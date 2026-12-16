@@ -2,7 +2,7 @@
 title: Cost and Reliability
 sidebar_label: Cost and Reliability
 sidebar_position: 4
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 ---
 
 import Link from '@docusaurus/Link';
@@ -54,7 +54,7 @@ AgentCore [Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide
 
 Short-term events are billed at a 12 KB minimum and 64 KB maximum per event, for both ingestion and retrieval, so many small events cost more than their payload size suggests. See the [pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) for override and self-managed long-term strategy rates.
 
-For agents with many users or long-lived sessions, memory costs can become significant. Set retention policies and archive or delete stale memories on a schedule.
+For agents with many users or long-lived sessions, memory costs can become significant. Set retention policies and archive or delete stale memories on a schedule. Memory has two retention settings: `eventExpiryDuration` for raw events and `recordExpiryDurationDays` for the long-term records a strategy extracts, which do not expire without it. Deleting an expired record can take a few days ([record time-to-live](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-record-ttl.html)).
 
 ### Tool and API Calls
 
