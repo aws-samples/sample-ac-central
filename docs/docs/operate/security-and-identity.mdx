@@ -2,7 +2,7 @@
 title: Security and Identity
 sidebar_label: Security and Identity
 sidebar_position: 2
-last_verified: 2026-12-15
+last_verified: 2026-12-16
 ---
 
 import Link from '@docusaurus/Link';
@@ -174,7 +174,7 @@ def get_memory_namespace(verified_tenant_id: str, agent_name: str) -> str:
 
 ### Session Pinning and Session Context Keys
 
-*AgentCore-native.* Both controls apply only to agent runtimes on platform version V2. Session pinning also requires the microVM compute type and is on by default there. With [session pinning](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html#runtime-session-pinning), AgentCore Runtime binds each session to the user identity of the request that created it. For a JWT bearer token that identity is the `sub` claim within the token's `iss` claim. For SigV4 it is the value of the `X-Amzn-Bedrock-AgentCore-Runtime-User-Id` header, and a SigV4 call without that header is not pinned. A later request with a different identity or authentication method gets an `AccessDeniedException`. On V1 and on Instances, AgentCore does not enforce session-to-user mappings, and your backend must keep that mapping on every platform version. Pinning adds a layer and does not replace your own access controls.
+*AgentCore-native.* Both controls apply only to agent runtimes on platform version V2, which is not available in AWS GovCloud (US-West), where new runtimes use V1. Session pinning also requires the microVM compute type and is on by default there. With [session pinning](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html#runtime-session-pinning), AgentCore Runtime binds each session to the user identity of the request that created it. For a JWT bearer token that identity is the `sub` claim within the token's `iss` claim. For SigV4 it is the value of the `X-Amzn-Bedrock-AgentCore-Runtime-User-Id` header, and a SigV4 call without that header is not pinned. A later request with a different identity or authentication method gets an `AccessDeniedException`. On V1 and on Instances, AgentCore does not enforce session-to-user mappings, and your backend must keep that mapping on every platform version. Pinning adds a layer and does not replace your own access controls.
 
 [Session context keys](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html#runtime-session-isolation) add two IAM context keys to the execution role credentials of each session, so one execution role policy can scope per-session dependencies such as Amazon S3 prefixes:
 
@@ -345,7 +345,7 @@ AgentCore Observability publishes traces and logs to CloudWatch. Enable CloudWat
 
 ## Compliance and Regional Availability
 
-AgentCore is FedRAMP Class D (formerly FedRAMP High) compliant, and is available in AWS GovCloud (US-West). AgentCore Memory, Policy, and Harness are generally available in GovCloud (US-West) alongside Runtime, Gateway, and Evaluations. Confirm current regional service availability in the [AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/) before committing to a region for a regulated workload, since availability by service and region evolves independently.
+AgentCore is FedRAMP Class D (formerly FedRAMP High) compliant, and is available in AWS GovCloud (US-West). AgentCore Memory, Policy, and Harness are generally available in GovCloud (US-West) alongside Runtime, Gateway, and Evaluations. Runtime platform version V2 is not available in GovCloud (US-West), so new runtimes there use V1, and session pinning and session context keys do not apply (see the [supported Regions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html) table). Guardrail checks in Policy are also not available in GovCloud (US-West), whether Amazon Bedrock Guardrails or third-party providers ([Guardrails regional availability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html#guardrails-regional-availability)). Confirm current regional service availability in the [AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/) before committing to a region for a regulated workload, since availability by service and region evolves independently.
 
 AgentCore supports AWS PrivateLink across every primitive, so traffic between your VPC and AgentCore (Runtime, Memory, Built-in Tools, Identity, Gateway, Policy, and Evaluations and Optimizations) can stay off the public internet through a VPC interface endpoint. AgentCore exposes three endpoints: a data plane endpoint (`com.amazonaws.region.bedrock-agentcore`) covering Runtime, Memory, Built-in Tools, and Identity invocation traffic; a control plane endpoint (`com.amazonaws.region.bedrock-agentcore-control`) for management APIs; and a dedicated Gateway endpoint (`com.amazonaws.region.bedrock-agentcore.gateway`). Attach VPC endpoint policies to control which principals, actions, and resources can reach each endpoint. See [VPC interface endpoints](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/vpc-interface-endpoints.html) for setup.
 
