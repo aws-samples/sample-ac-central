@@ -2,7 +2,7 @@
 title: Tools & Gateway
 sidebar_label: Tools & Gateway
 sidebar_position: 5
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 ---
 
 import Link from '@docusaurus/Link';
@@ -91,6 +91,8 @@ The default quota is 100 targets per gateway and 1,000 tools per target, both ad
 | Integrations / connectors | Pre-built templates and connectors for common tools                    |
 
 </div>
+
+*AgentCore-native.* When a gateway fronts MCP servers owned by different teams, one failing server can hide the tools, prompts and resources of every target listed after it. For MCP server targets in `DYNAMIC` listing mode (the gateway calls the server on each list request; see [MCP server targets](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-MCPservers.html)), a failed target stops the list by default (`FAIL_FAST`). Set `listingFailureMode` to `SKIP_FAILED` in the gateway's `protocolConfiguration.mcp` so the gateway skips the failed target and keeps listing. The response names each skipped target in `result._meta.skippedTargets`, and a page can have no items and still carry a `nextCursor`, so keep requesting pages until there is none. The setting applies to `tools/list`, `prompts/list`, `resources/list` and `resources/templates/list`, and does not change `tools/call`. `UpdateGateway` replaces the whole `protocolConfiguration`, so include `listingFailureMode` with your other MCP settings in every update, or it resets to `FAIL_FAST`. See [Skip failed MCP server targets during list operations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-mcp-list-skip-failed-targets.html).
 
 :::info Beyond tools
 The [Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) supports three target categories. **MCP targets** (listed above) are aggregated into the virtual MCP server. **HTTP targets** proxy directly to other agents or A2A services, which is useful when a workflow agent orchestrates specialized sub-agents. **Inference targets** route LLM traffic to multiple model providers through one endpoint. The main table above covers MCP targets; consult the Gateway documentation for HTTP and Inference target configuration.
