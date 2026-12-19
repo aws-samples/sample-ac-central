@@ -2,7 +2,7 @@
 title: Adopt AgentCore with an Existing Agent
 sidebar_label: Existing Agent
 sidebar_position: 4
-last_verified: 2026-12-15
+last_verified: 2026-12-19
 ---
 
 import Link from '@docusaurus/Link';
@@ -54,10 +54,10 @@ Many agents need only a thin entrypoint or protocol adapter, but deployment is n
 
 ```python
 from strands import Agent
-from strands_tools import file_read, file_write, editor
+from strands.vended_tools import read, write, edit
 
 # Existing agent setup, abridged
-agent = Agent(tools=[file_read, file_write, editor])
+agent = Agent(tools=[read, write, edit])
 
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 app = BedrockAgentCoreApp()
@@ -70,6 +70,12 @@ def agent_invocation(payload, context):
 
 app.run()
 ```
+
+:::info Versions
+Checked with `strands-agents==1.70.0` (install it with `pip install strands-agents==1.70.0`): the imports and `Agent(tools=[read, write, edit])` construct. The agent was not invoked.
+:::
+
+`read`, `write` and `edit` are vended tools in `strands-agents`. They replace `file_read`, `file_write` and `editor` from `strands-agents-tools`, which removed those modules in 0.9.0 (see the [v0.9.0 release](https://github.com/strands-agents/tools/releases/tag/v0.9.0) and the [migration guide](https://strandsagents.com/docs/user-guide/migrate/strands-agents-tools/)).
 
 ### Python SDK adapter: LangGraph example
 

@@ -2,7 +2,7 @@
 title: Sandbox & Tools
 sidebar_label: Sandbox & Tools
 sidebar_position: 4
-last_verified: 2026-12-11
+last_verified: 2026-12-19
 ---
 
 import Link from '@docusaurus/Link';
@@ -100,21 +100,33 @@ Start with session storage alone — it covers the common case (one agent, one t
 
 ## Strands SDK Tools
 
+:::info Versions
+Checked with `strands-agents==1.70.0` and `strands-agents-tools==0.9.0`. The checks were imports and agent construction with the tools below, not a run of the example further down. The vended tools need a `strands-agents` release that ships `strands.vended_tools`.
+:::
+
 <div className="fancy-table fancy-table--auto-first">
 
 | Tool               | Package              | What It Does                                           |
 |--------------------|----------------------|--------------------------------------------------------|
-| `bash`             | strands (vended)     | Shell commands with persistent state (env, cwd)        |
-| `file_editor`      | strands (vended)     | View, create, and edit files via string replace         |
-| `shell`            | strands-agents-tools | Shell/subprocess execution                             |
-| `file_read`        | strands-agents-tools | Read file contents                                     |
-| `code_interpreter` | strands-agents-tools | AgentCore Code Interpreter integration                 |
+| `shell`            | strands (vended)     | Runs a shell command through the agent's sandbox, in a fresh shell on each call. `bash` is the pre-rename name and is deprecated |
+| `read`             | strands (vended)     | Reads a file as numbered lines with `offset` and `limit`, and returns images and PDFs as media |
+| `write`            | strands (vended)     | Creates a file or overwrites it with the full content  |
+| `edit`             | strands (vended)     | Replaces one exact string that appears once in a file  |
+| `python_repl`      | strands (vended)     | Runs Python code in the agent's sandbox, in a fresh interpreter on each call |
 
 </div>
+
+Import them with `from strands.vended_tools import shell, read, write, edit, python_repl`. `file_editor` is also vended, but it is deprecated in favor of `read`, `write` and `edit`.
+
+`strands-agents-tools` 0.9.0 (November 2026) removed its `shell`, `file_read`, `file_write`, `editor`, `python_repl` and `code_interpreter` modules, and importing one raises `ImportError` with the replacement named in the message. See the [v0.9.0 release](https://github.com/strands-agents/tools/releases/tag/v0.9.0) and the [migration guide](https://strandsagents.com/docs/user-guide/migrate/strands-agents-tools/). The vended `shell` and `python_repl` run in the agent's sandbox, which is the process that runs your agent (inside the microVM on Runtime) with no further isolation unless you set `Agent(sandbox=...)`, for example with `DockerSandbox`. The removed `code_interpreter` tool ran code in an isolated AgentCore session.
+
+> **Guidance:** To keep that isolation, call [AgentCore Code Interpreter](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-building-agents.html) from your own tool, using the `CodeInterpreter` client in `bedrock_agentcore.tools.code_interpreter_client`. The Strands migration guide points `code_interpreter` users to `python_repl` or `shell` instead. Those run in the agent's sandbox, not in an isolated AgentCore session.
 
 ---
 
 ## Example: Agent with File and Shell Tools
+
+The example defines its own `shell`, `file_read` and `file_write` tools. They are custom tools, not the vended ones above.
 
 ```python
 from strands import Agent, tool
